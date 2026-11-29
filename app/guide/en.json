@@ -1,0 +1,72 @@
+{
+  "title": "NUTRA platform guide",
+  "intro": "Everything step by step: how to build a page, connect links and the ad account, launch and test. Tick steps off as you go; \"Show\" opens the right screen and highlights where to click.",
+  "chapters": [
+    {"id": "nav", "icon": "🧭", "title": "Sign-in and menu", "steps": [
+      {"id": "nav1", "t": "Menu on the left", "d": "The whole menu is on the left: Home, Budgets, Offer Scout, Pages, Ad accounts, History, and at the bottom Settings and the time of the last Meta sync.", "go": {"tab": "overview", "sel": ".topbar"}},
+      {"id": "nav2", "t": "Hide the menu", "d": "The icon next to NUTRA hides the menu for more room. Bring it back with the button top-left or Cmd + \\.", "go": {"tab": "overview", "sel": "#sbHide"}},
+      {"id": "nav3", "t": "On your phone", "d": "On a phone the menu turns into a bottom bar with icons. Everything else works the same."}
+    ]},
+    {"id": "home", "icon": "🏠", "title": "Home", "steps": [
+      {"id": "home1", "t": "Date range", "d": "Pick the period top-right: Today, Yesterday, 7 days and so on. Every number on the page updates to match.", "go": {"tab": "overview", "sel": "#dp"}},
+      {"id": "home2", "t": "Key numbers", "d": "Spend, link clicks, lander click-through and commission. Under each one: the change vs the previous period.", "go": {"tab": "overview", "sel": "#kpiGrid"}},
+      {"id": "home3", "t": "Funnel", "d": "Ad click → page view → buy click → checkout → sale. You see right away where people drop off.", "go": {"tab": "overview", "sel": ".funnel-card"}},
+      {"id": "home4", "t": "Insights", "d": "The coloured card at the top with the main takeaway of the day: which offer is growing, where the problem is, what to do next.", "go": {"tab": "overview", "sel": "#ins"}}
+    ]},
+    {"id": "scout", "icon": "🔎", "title": "Offer Scout", "steps": [
+      {"id": "sc1", "t": "Check an offer first", "d": "Before spending on a new offer: Offer Scout → paste the link (and the payout if you know it) → \"Score it\". Claude checks the offer, the checkout, competitor ads in Gethookd and reviews in about 5 minutes.", "go": {"tab": "scout", "sel": "#scForm"}},
+      {"id": "sc2", "t": "Read the verdict", "d": "Go (80+) = test it. Conditions (65–79) = fix the listed items first. Pass (under 65) = skip it. Open the offer to see the math, who is winning and the angles that work."},
+      {"id": "sc3", "t": "Ask the affiliate manager, then Start test", "d": "\"Copy questions for Telegram\", send them, type the answers and press \"Recheck score\". \"Start test\" opens a new page in Pages with the research already filled in."}
+    ]},
+    {"id": "new", "icon": "✨", "title": "New page (3 steps)", "steps": [
+      {"id": "new1", "t": "\"Build a new page\" button", "d": "Pages → \"+ Build a new page\". Then three short steps.", "go": {"tab": "pages", "sel": "#pgNew"}},
+      {"id": "new2", "t": "1. Product", "d": "Paste the product sales page link and pick the network (ClickBank, JVZoo…). Uploading product photos makes the images better."},
+      {"id": "new3", "t": "2. Audience", "d": "Pick a ready audience (e.g. \"Women 55–70 · US\") or describe your own. The copy and photos are made for them."},
+      {"id": "new4", "t": "3. Style and build", "d": "The default style is Information advertorial. Press \"Build my page\". Claude researches the product and builds the page in about 15–20 minutes; you can close the tab."}
+    ]},
+    {"id": "studio", "icon": "🛠️", "title": "Page studio", "steps": [
+      {"id": "st1", "t": "Steps on the left", "d": "Open a page and its steps show in the left menu under its name. A green tick means done. On the right is a live preview (Desktop / Phone).", "go": {"tab": "pages", "page": true, "step": "product", "sel": ".topbar .nav-steps"}},
+      {"id": "st2", "t": "Product", "d": "What Claude found out about the product, plus warnings (yellow). Read them before running ads.", "go": {"tab": "pages", "page": true, "step": "product", "sel": ".ps-main"}},
+      {"id": "st3", "t": "Audience", "d": "You can change the audience. It affects new photos and new page versions.", "go": {"tab": "pages", "page": true, "step": "audience", "sel": ".ps-main"}},
+      {"id": "st4", "t": "Copy", "d": "The headline is here. Want changes? Write them in \"Request changes\" in plain words; Claude updates the page in about 7 minutes.", "go": {"tab": "pages", "page": true, "step": "write", "sel": ".ps-main"}}
+    ]},
+    {"id": "photo", "icon": "🖼️", "title": "Top photo", "steps": [
+      {"id": "ph1", "t": "Describe the photo you want", "d": "In \"Describe the photos you want\" write the idea, e.g. \"Couple 60+, holding the jar on a porch\". All new photos follow it.", "go": {"tab": "pages", "page": true, "step": "photo", "sel": "#heroBrief"}},
+      {"id": "ph2", "t": "Make 5 / Make 10", "d": "Claude makes 5 or 10 different photos (different people, places, angles) and drops the bad ones itself. Takes 3–10 minutes; progress shows on screen.", "go": {"tab": "pages", "page": true, "step": "photo", "sel": "[data-hero=\"make\"]"}},
+      {"id": "ph3", "t": "Use this and More like this", "d": "\"Use this\" puts the photo on the page. \"More like this\" makes new photos in the same style with different people."}
+    ]},
+    {"id": "link", "icon": "🔗", "title": "Buy link", "steps": [
+      {"id": "ln1", "t": "Our affiliate link", "d": "Every \"buy\" button must go through OUR link, or sales are not credited. For ClickBank it is the HopLink from Affiliate Link Tools (account scalio).", "go": {"tab": "pages", "page": true, "step": "link", "sel": "#buyLink"}},
+      {"id": "ln2", "t": "How to check", "d": "Open the page → press \"buy\" → go to the ClickBank checkout → at the bottom it must say \"Affiliate ID = …\", not \"None\".", "warn": true},
+      {"id": "ln3", "t": "Tracking tags", "d": "Ad and A/B test tags are added to the link automatically. Nothing to add by hand."}
+    ]},
+    {"id": "ads", "icon": "📣", "title": "Ad account", "steps": [
+      {"id": "ad1", "t": "Connect Facebook", "d": "Ad accounts → \"+ Connect Facebook\". You need a system user token from Business Settings (in Dolphin).", "go": {"tab": "accounts", "sel": "[data-ac=\"add\"]"}},
+      {"id": "ad2", "t": "How to make the token", "d": "Business Settings → System users → your user → Assign assets → ad accounts → Full control. Then Generate new token → tick ads_read and ads_management → Never. Copy it and paste it into the dashboard."},
+      {"id": "ad3", "t": "Link the account to a page", "d": "In the page studio, step \"Ad account\": pick the account. For ClickBank type the vendor nickname (e.g. phytomem). Numbers show on Home after the next sync.", "go": {"tab": "pages", "page": true, "step": "ads", "sel": ".ps-main"}}
+    ]},
+    {"id": "domain", "icon": "🌐", "title": "Your own domain", "steps": [
+      {"id": "dm1", "t": "One domain per product", "d": "The \"Domain\" step has free domain ideas, a \"Buy on Namecheap\" button and step-by-step instructions.", "go": {"tab": "pages", "page": true, "step": "domain", "sel": ".ps-main"}},
+      {"id": "dm2", "t": "Connecting it", "d": "Namecheap → Nameservers → Custom DNS → ns1.vercel-dns.com and ns2.vercel-dns.com. Then the domain is added in Vercel. After 10–60 minutes press \"Check connection\"; it should turn green."}
+    ]},
+    {"id": "live", "icon": "🚀", "title": "Publishing and the ad link", "steps": [
+      {"id": "lv1", "t": "Publishing", "d": "Step \"Go live\": a checklist and the Live switch. Until the page is published, the domain does not show it.", "go": {"tab": "pages", "page": true, "step": "publish", "sel": ".ps-golive"}},
+      {"id": "lv2", "t": "Link for ads", "d": "In ads use ONLY a link like https://domain/?utm_content={{ad.id}}. That ties sales to each ad and makes the pause rules work.", "warn": true}
+    ]},
+    {"id": "ab", "icon": "🧪", "title": "A/B tests", "steps": [
+      {"id": "ab1", "t": "What to test", "d": "Grow → Split test: pick ONE thing: Headline, Photo, Opening, Offer, Hormozi offer or Shorter page. One variable at a time.", "go": {"tab": "pages", "page": true, "step": "test", "sel": ".ps-main"}},
+      {"id": "ab2", "t": "Version B and start", "d": "Claude writes version B (5–8 minutes), or you pick a photo. Check \"What's different in B\", then \"Start 50/50 test\". Visitors are split in half."},
+      {"id": "ab3", "t": "Results", "d": "Grow → Results: visitors, clicks, checkouts and sales for A and B, and how sure the lead is. Auto-pick winner: 7+ days, 500+ visitors each, 95%.", "go": {"tab": "pages", "page": true, "step": "results", "sel": ".ps-main"}}
+    ]},
+    {"id": "hist", "icon": "🗂️", "title": "History", "steps": [
+      {"id": "hs1", "t": "Archive a product", "d": "When a product test is over: \"Archive\" in its menu. Campaigns are paused and the product moves to History with a summary (spend and why it stopped).", "go": {"tab": "history", "sel": "#historyView"}},
+      {"id": "hs2", "t": "Restore", "d": "History has a Restore button. The product returns to Home; ads stay paused."}
+    ]},
+    {"id": "rules", "icon": "⚠️", "title": "Important rules", "steps": [
+      {"id": "rl1", "t": "Meta: pause only", "d": "The dashboard can only pause things in Meta. Launching, budgets and creatives are done in Ads Manager.", "warn": true},
+      {"id": "rl2", "t": "Don't touch the links", "d": "Don't change the buy link and never put a direct ClickBank or vendor link in ads, or sales are not credited.", "warn": true},
+      {"id": "rl3", "t": "Medical promises", "d": "Words like \"diabetes\", \"treats\" and \"cure\" can't be used in creatives. Risk of rejections and an account ban.", "warn": true},
+      {"id": "rl4", "t": "Questions", "d": "If anything is unclear, ask Vlad. Everyone sees the same dashboard, and changes are saved for all."}
+    ]}
+  ]
+}

@@ -3125,7 +3125,7 @@ window.upShow=async()=>{render();try{if(!U){const j=await api('/api/updates');U=
 let pickedLang=false;try{const v=localStorage.getItem('nutra_updates_lang');if(v){lang=v;pickedLang=true;}}catch(err){}
 document.addEventListener('click',async ev=>{const t=ev.target;
   const lb=t.closest('[data-uplang]');if(lb){lang=lb.dataset.uplang;pickedLang=true;try{localStorage.setItem('nutra_updates_lang',lang);}catch(err){}render();return;}
-  const go=t.closest('[data-upgo]');if(go){const u=U.updates.find(x=>x.id===go.dataset.upgo);if(u&&u.go){if(u.go.tab==='guide'&&!g('tab-guide')){toast('Only for Alex');return;}switchTab(u.go.tab);}return;}
+  const go=t.closest('[data-upgo]');if(go){const u=U.updates.find(x=>x.id===go.dataset.upgo);if(u&&u.go){if(u.go.tab==='guide'&&!g('tab-guide')){toast('The guide is not available here');return;}switchTab(u.go.tab);}return;}
   const del=t.closest('[data-updel]');if(del){if(del.dataset.sure!=='1'){del.dataset.sure='1';del.textContent=L('Click again','Ещё раз');return;}try{U={...U,...await api('/api/updates/post',{op:'delete',id:del.dataset.updel})};toast('Deleted');}catch(err){toast(err.message);}render();return;}
   const bn=t.closest('[data-upbanner]');if(bn){if(bn.dataset.upbanner==='open')switchTab('updates');else{bn.closest('.up-banner').remove();markSeen();}return;}
   const a=t.closest('[data-up]');if(!a)return;
@@ -3142,16 +3142,16 @@ setTimeout(init,500);
 // ── Guide (Russian): only shown when /api/guide says so (Alex; owner sees it as preview) ──
 (function(){
 const g=id=>document.getElementById(id),e=s=>esc(s==null?'':s);
-let G=null,done=new Set(),preview=false,tour=null;
+let G=null,done=new Set(),preview=false,tour=null,lang='ru';const L=(en,ru)=>lang==='ru'?ru:en;
 const allSteps=()=>G?G.chapters.flatMap(c=>c.steps.map(s=>({...s,ch:c}))):[];
 async function save(){try{await fetch('/api/guide/progress',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({done:[...done]})});}catch(err){}}
 function render(){const r=g('gdRoot');if(!r||!G)return;const all=allSteps(),n=all.filter(x=>done.has(x.id)).length,pct=Math.round(n/all.length*100);
   r.innerHTML=`<div class="gd-head"><div style="flex:1;min-width:260px"><div class="ph-title">${e(G.title)}</div><div class="ph-sub" style="max-width:70ch">${e(G.intro)}</div></div>
-    <div class="ph-actions">${preview?'<span class="gd-prev">Предпросмотр: так видит Alex</span>':''}<button type="button" class="nt-primary" data-gd="tour">${n?'Продолжить тур →':'Начать тур →'}</button></div></div>
-    <div class="card" style="padding:16px 22px"><div style="display:flex;justify-content:space-between;font-size:14px"><b>Пройдено ${n} из ${all.length}</b><span style="color:var(--fg3)">${pct}%</span></div><div class="gd-prog"><i style="width:${pct}%"></i></div></div>
+    <div class="ph-actions"><button type="button" class="nt-primary" data-gd="tour">${n?L('Continue the tour →','Продолжить тур →'):L('Start the tour →','Начать тур →')}</button></div></div>
+    <div class="card" style="padding:16px 22px"><div style="display:flex;justify-content:space-between;font-size:14px"><b>${L(`${n} of ${all.length} done`,`Пройдено ${n} из ${all.length}`)}</b><span style="color:var(--fg3)">${pct}%</span></div><div class="gd-prog"><i style="width:${pct}%"></i></div></div>
     ${G.chapters.map((c,ci)=>{const k=c.steps.filter(x=>done.has(x.id)).length,full=k===c.steps.length,firstOpen=!full&&G.chapters.slice(0,ci).every(cc=>cc.steps.every(x=>done.has(x.id)));
-      return`<details class="card gd-ch"${firstOpen?' open':''}><summary><span class="gd-ic">${c.icon}</span><span><b>${ci+1}. ${e(c.title)}</b><small>${c.steps.length} ${c.steps.length<5?'шага':'шагов'}</small></span><span class="gd-n ${full?'ok':''}">${full?'✓ Готово':k+' / '+c.steps.length}</span></summary>
-      ${c.steps.map(x=>`<div class="gd-step${done.has(x.id)?' done':''}${x.warn?' warn':''}"><button type="button" class="gd-cb${done.has(x.id)?' on':''}" data-gdcb="${e(x.id)}" aria-label="Отметить: ${e(x.t)}"></button><div class="tx"><b>${x.warn?'⚠️ ':''}${e(x.t)}</b><p>${e(x.d)}</p></div>${x.go?`<button type="button" class="gd-show" data-gdgo="${e(x.id)}">Показать →</button>`:''}</div>`).join('')}</details>`;}).join('')}`;}
+      return`<details class="card gd-ch"${firstOpen?' open':''}><summary><span class="gd-ic">${c.icon}</span><span><b>${ci+1}. ${e(c.title)}</b><small>${c.steps.length} ${L(c.steps.length===1?'step':'steps',c.steps.length<5?'шага':'шагов')}</small></span><span class="gd-n ${full?'ok':''}">${full?L('✓ Done','✓ Готово'):k+' / '+c.steps.length}</span></summary>
+      ${c.steps.map(x=>`<div class="gd-step${done.has(x.id)?' done':''}${x.warn?' warn':''}"><button type="button" class="gd-cb${done.has(x.id)?' on':''}" data-gdcb="${e(x.id)}" aria-label="${L('Tick','Отметить')}: ${e(x.t)}"></button><div class="tx"><b>${x.warn?'⚠️ ':''}${e(x.t)}</b><p>${e(x.d)}</p></div>${x.go?`<button type="button" class="gd-show" data-gdgo="${e(x.id)}">${L('Show','Показать')} →</button>`:''}</div>`).join('')}</details>`;}).join('')}`;}
 const wait=(sel,ms=5000)=>new Promise(res=>{const t0=Date.now();(function f(){const el=sel&&document.querySelector(sel);if(el&&el.getBoundingClientRect().height>0)return res(el);if(Date.now()-t0>ms)return res(null);setTimeout(f,150);})();});
 async function goTo(spec){if(!spec)return null;if(spec.tab&&typeof switchTab==='function')switchTab(spec.tab);
   if(spec.page){let list=window.pgList?window.pgList():[];if(!list.length){await new Promise(r=>setTimeout(r,600));list=window.pgList?window.pgList():[];}
@@ -3167,10 +3167,10 @@ function place(){if(!cur)return;const{el,tip,spot}=cur;const vw=innerWidth,vh=in
   else{spot.style.display='none';Object.assign(tip.style,{top:Math.max(16,(vh-tip.offsetHeight)/2)+'px',left:(vw-tip.offsetWidth)/2+'px'});}}
 async function show(step,i,total){clear();const el=await goTo(step.go);const spot=document.createElement('div');spot.className='gd-spot';const tip=document.createElement('div');tip.className='gd-tip';
   if(!el&&!step.go)spot.style.boxShadow='0 0 0 9999px rgba(8,8,12,.6)';
-  tip.innerHTML=`<button type="button" class="x" data-gdt="close" aria-label="Закрыть">×</button><small>${e(step.ch.icon+' '+step.ch.title)}${total?` · шаг ${i+1} из ${total}`:''}</small><b>${e(step.t)}</b><p>${e(step.d)}</p>
-    <div class="row">${total&&i>0?'<button type="button" class="nt-link" data-gdt="back">← Назад</button>':''}<span style="flex:1"></span>${total?`<button type="button" class="nt-primary" style="min-height:40px" data-gdt="next">${i+1<total?'Понятно, дальше →':'Готово 🎉'}</button>`:'<button type="button" class="nt-primary" style="min-height:40px" data-gdt="ok">Понятно ✓</button>'}</div>`;
+  tip.innerHTML=`<button type="button" class="x" data-gdt="close" aria-label="${L('Close','Закрыть')}">×</button><small>${e(step.ch.icon+' '+step.ch.title)}${total?L(` · step ${i+1} of ${total}`,` · шаг ${i+1} из ${total}`):''}</small><b>${e(step.t)}</b><p>${e(step.d)}</p>
+    <div class="row">${total&&i>0?`<button type="button" class="nt-link" data-gdt="back">← ${L('Back','Назад')}</button>`:''}<span style="flex:1"></span>${total?`<button type="button" class="nt-primary" style="min-height:40px" data-gdt="next">${i+1<total?L('Got it, next →','Понятно, дальше →'):L('Done 🎉','Готово 🎉')}</button>`:'<button type="button" class="nt-primary" style="min-height:40px" data-gdt="ok">'+L('Got it ✓','Понятно ✓')+'</button>'}</div>`;
   document.body.append(spot,tip);cur={el,tip,spot,step};place();addEventListener('resize',place);}
-async function runTour(i){const all=allSteps();if(i<0)i=0;if(i>=all.length){clear();switchTab('guide');toast('Гайд пройден 🎉');return;}tour=i;await show(all[i],i,all.length);tour=i;}
+async function runTour(i){const all=allSteps();if(i<0)i=0;if(i>=all.length){clear();switchTab('guide');toast(L('Guide complete 🎉','Гайд пройден 🎉'));return;}tour=i;await show(all[i],i,all.length);tour=i;}
 document.addEventListener('click',async ev=>{const t=ev.target;
   const cb=t.closest('[data-gdcb]');if(cb){const id=cb.dataset.gdcb;done.has(id)?done.delete(id):done.add(id);render();save();return;}
   const go=t.closest('[data-gdgo]');if(go){const st=allSteps().find(x=>x.id===go.dataset.gdgo);if(st)show(st,0,0);return;}
@@ -3182,11 +3182,11 @@ document.addEventListener('click',async ev=>{const t=ev.target;
   if(a==='back'){runTour(tour-1);}});
 window.gdShow=()=>{render();};
 async function init(){if(!window.NUTRA_HOSTED)return;try{const r=await fetch('/api/guide',{credentials:'same-origin'});const j=await r.json();if(!j.ok||!j.show)return;
-  G=j.guide;preview=!!j.preview;done=new Set(j.done||[]);
+  G=j.guide;preview=!!j.preview;lang=j.lang||'ru';done=new Set(j.done||[]);
   const btn=document.createElement('button');btn.className='nav-pill';btn.id='tab-guide';btn.type='button';btn.onclick=()=>switchTab('guide');
-  btn.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 3.5c2-1 4-1 5.5.3 1.5-1.3 3.5-1.3 5.5-.3v9.5c-2-1-4-1-5.5.3-1.5-1.3-3.5-1.3-5.5-.3z"/><path d="M8 3.8v9.5"/></svg><span>Гайд</span>';
+  btn.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 3.5c2-1 4-1 5.5.3 1.5-1.3 3.5-1.3 5.5-.3v9.5c-2-1-4-1-5.5.3-1.5-1.3-3.5-1.3-5.5-.3z"/><path d="M8 3.8v9.5"/></svg><span>'+L('Guide','Гайд')+'</span>';
   const set=document.getElementById('tab-settings');set.parentNode.insertBefore(btn,set);
-  if(!preview&&!done.size){setTimeout(()=>{if(typeof activeTab!=='undefined'&&activeTab==='overview')switchTab('guide');},700);}}catch(err){}}
+  if(lang==='ru'&&!done.size){setTimeout(()=>{if(typeof activeTab!=='undefined'&&activeTab==='overview')switchTab('guide');},700);}}catch(err){}}
 setTimeout(init,300);
 })();
 // ── New Tests: the 6-step product-test guide. Docs live in tests/<id>; Claude does the work and writes back. ──

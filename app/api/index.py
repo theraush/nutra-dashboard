@@ -983,13 +983,15 @@ def route(env):
         guide = [str(x).lower() for x in ((db.kv_data('config/guide') or {}).get('emails') or ['propaganda.tae@gmail.com'])]
         return jresp({'ok': True, 'updates': allu, 'seen': seen, 'lang': 'ru' if email in guide else 'en', 'can_post': user['role'] in ('owner', 'editor')})
     if path in ('/api/guide', '/api/guide/progress'):
-        # The Russian how-to guide: only for the people listed in kv config/guide (default: Alex), plus the owner (preview).
+        # The how-to guide (Гайд / Guide).
         if not user:
             return jresp({'ok': False}, 403)
+        # Russian for the people in kv config/guide (default: Alex), English for everyone else.
         who = [str(x).lower() for x in ((db.kv_data('config/guide') or {}).get('emails') or ['propaganda.tae@gmail.com'])]
         email = str(user.get('email') or '').lower()
-        if email not in who and user['role'] != 'owner':
+        if user['role'] == 'agent':
             return jresp({'ok': True, 'show': False})
+        lang = 'ru' if email in who else 'en'
         key = 'private/guide/' + hashlib.sha256(email.encode()).hexdigest()[:24]
         if path == '/api/guide/progress':
             if method != 'POST' or not same_origin(env):
@@ -998,10 +1000,10 @@ def route(env):
             db.kv_set(key, {'done': done, 'at': datetime.datetime.now(datetime.timezone.utc).isoformat()})
             return jresp({'ok': True})
         try:
-            content = json.loads(open(os.path.join(os.path.dirname(__file__), '..', 'guide', 'ru.json'), encoding='utf-8').read())
+            content = json.loads(open(os.path.join(os.path.dirname(__file__), '..', 'guide', lang + '.json'), encoding='utf-8').read())
         except Exception as e:
             return jresp({'ok': False, 'error': 'guide missing: ' + str(e)[:80]}, 500)
-        return jresp({'ok': True, 'show': True, 'preview': email not in who, 'guide': content, 'done': (db.kv_data(key) or {}).get('done') or []})
+        return jresp({'ok': True, 'show': True, 'lang': lang, 'preview': False, 'guide': content, 'done': (db.kv_data(key) or {}).get('done') or []})
     if path == '/api/network-check':
         if not user or user['role'] not in ('owner', 'editor'):
             return jresp({'ok': False}, 403)

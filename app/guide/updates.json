@@ -2,6 +2,18 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-11-29-guide-en",
+   "date": "2026-11-29",
+   "tag": "better",
+   "t": "Guide in English",
+   "d": "The step-by-step Guide is now in English for everyone, with a new Offer Scout chapter. Alex still sees it in Russian.",
+   "ru_t": "Гайд: новая глава",
+   "ru_d": "В гайде появилась глава про Offer Scout: как проверить оффер до запуска.",
+   "go": {
+    "tab": "guide"
+   }
+  },
+  {
    "id": "u-2026-11-29-scout",
    "date": "2026-11-29",
    "tag": "new",
