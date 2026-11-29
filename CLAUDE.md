@@ -22,6 +22,13 @@ https://nutra-dashboard-taupe.vercel.app). Pushing to `main` deploys automatical
     **Design is LOCKED (Vlad approved v4, Nov 2026): AI photo of someone using the product above the fold (clock drawing
     moves into Change #1; clock is the fallback when there's no photo), product photos in bundle cards.** It's the default page type. Don't change the look,
     colours, fonts or section order without asking him; content/bug fixes are fine.
+  - `lib/scout.py` — **Offer Scout** tab (sidebar, after Budgets): paste an offer link, Claude (Managed Agents, its own agent in kv
+    `_system/scout_agent`) reads the offer + checkout, searches competitor ads in Gethookd and reviews, and POSTs a scorecard to
+    `/api/agent/<sc_id>/result` (8 categories → /100; unknown payout caps it at 65; Go 80+ / Conditions 65–79 / Pass). Gethookd is
+    only reached through the server proxy `/api/agent/<sc_id>/gethookd` (`GETHOOKD_API_KEY` stays in Vercel; read-only paths, 15 calls
+    per check). Table `scouts`. UI API `/api/scouts` (list/create) and `/api/scouts/<id>/recheck|archive|restore|stop|retry|delete`.
+    "Start test" opens Pages → new page prefilled (url, name, network, buy links, notes = `scout.page_notes`) and links `scouts.page_id`.
+    Style is square on purpose (Vlad: no pill/rounded buttons or badges); help panel EN/RU.
   - `lib/history.py` — **History** tab: archiving a product pauses its active campaigns, sets `offers.status='archived'`
     (hidden everywhere) and freezes a summary in kv `history/<key>`. Restore sets it active again (ads stay paused).
   - `lib/abtest.py` — **copy A/B tests** on built pages: Claude writes version B (`/api/agent/<page>/variant`), `/p/<slug>`

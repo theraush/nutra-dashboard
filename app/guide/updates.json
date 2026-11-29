@@ -2,6 +2,18 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-11-29-scout",
+   "date": "2026-11-29",
+   "tag": "new",
+   "t": "Offer Scout",
+   "d": "Check an affiliate offer before spending on it. Paste the link and Claude scores it out of 100 from real data: the offer and checkout, competitor ads in Gethookd and reviews. Go / Conditions / Pass, the break-even math, who's winning, angles that work and questions for your affiliate manager. Start test opens a new page with the research filled in.",
+   "ru_t": "Offer Scout",
+   "ru_d": "Проверка оффера до того, как тратить деньги. Вставь ссылку, и Claude оценит оффер по 100-балльной шкале на реальных данных: страница и чекаут, реклама конкурентов в Gethookd и отзывы. Вердикт Go / Conditions / Pass, расчёт окупаемости, кто зарабатывает, рабочие углы и вопросы для аффилиат-менеджера. Start test открывает новую страницу с готовым исследованием.",
+   "go": {
+    "tab": "scout"
+   }
+  },
+  {
    "id": "u-2026-11-27-everflow",
    "date": "2026-11-27",
    "tag": "new",

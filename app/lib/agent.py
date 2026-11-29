@@ -42,14 +42,14 @@ def model():
     return os.environ.get('PAGE_AGENT_MODEL') or 'claude-sonnet-5-5'
 
 
-def ensure(system_prompt):
-    """Create (once) the page-builder agent and its cloud environment; ids are kept in kv _system/page_agent."""
-    st = db.kv_data('_system/page_agent') or {}
+def ensure(system_prompt, key='_system/page_agent', name='NUTRA page builder', env_name='nutra-page-builder'):
+    """Create (once) an agent and its cloud environment; ids are kept in kv <key> (page builder: _system/page_agent)."""
+    st = db.kv_data(key) or {}
     want = {'version': AGENT_VERSION, 'model': model(), 'prompt_hash': hashlib.sha256(system_prompt.encode()).hexdigest()[:16]}
     if not st.get('environment_id'):
-        env = call('POST', '/environments', {'name': 'nutra-page-builder', 'config': {'type': 'cloud', 'networking': {'type': 'unrestricted'}}})
+        env = call('POST', '/environments', {'name': env_name, 'config': {'type': 'cloud', 'networking': {'type': 'unrestricted'}}})
         st['environment_id'] = env['id']
-    body = {'name': 'NUTRA page builder', 'model': {'id': want['model']}, 'system': system_prompt,
+    body = {'name': name, 'model': {'id': want['model']}, 'system': system_prompt,
             'tools': [{'type': 'agent_toolset_20260401', 'default_config': {'permission_policy': {'type': 'always_allow'}}}],
             'metadata': {'app': 'nutra-dashboard'}}
     if not st.get('agent_id'):
@@ -60,12 +60,13 @@ def ensure(system_prompt):
         except AgentError:
             st['agent_id'] = call('POST', '/agents', body)['id']
     st.update(want)
-    db.kv_set('_system/page_agent', st)
+    db.kv_set(key, st)
     return st
 
 
-def start_session(system_prompt, title, text, page_id, budget_cents=None):
-    st = ensure(system_prompt)
+def start_session(system_prompt, title, text, page_id, budget_cents=None, agent=None):
+    """agent: optional dict of ensure() kwargs (key, name, env_name) for an agent other than the page builder."""
+    st = ensure(system_prompt, **(agent or {}))
     body = {'agent': st['agent_id'], 'environment_id': st['environment_id'], 'title': title[:480],
             'metadata': {'page_id': page_id},
             'initial_events': [{'type': 'user.message', 'content': [{'type': 'text', 'text': text}]}]}

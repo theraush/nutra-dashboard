@@ -4,7 +4,7 @@ from http.cookies import SimpleCookie
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from lib import db, auth, postback, sync, pages, images, advertorial, agent, infoad, history, abtest, heroes, notify, domainideas, clickbank, accounts  # noqa: E402
+from lib import db, auth, postback, sync, pages, images, advertorial, agent, infoad, history, abtest, heroes, notify, domainideas, clickbank, accounts, scout  # noqa: E402
 
 STATIC = os.path.join(ROOT, 'static')
 PATH_RE = re.compile(r'^[A-Za-z0-9_\-.~:@+]{1,200}/[A-Za-z0-9_\-.~:@+]{1,200}$')
@@ -128,7 +128,14 @@ def api_pages(env, path, method, p, user):
         inp = {'url': url[:1000], 'kind': 'info' if p.get('kind') == 'info' else 'advertorial', 'name': str(p.get('name') or '').strip()[:80],
                'network': str(p.get('network') or '').strip()[:30], 'buy_links': lst('buy_links'), 'images': lst('images'),
                'notes': str(p.get('notes') or '').strip()[:3000], 'audience': pages.clean_audience(p.get('audience'))}
-        return jresp({'ok': True, 'page': pages.public(pages.create(inp, user, base_url(env)))})
+        sc_id = str(p.get('scout_id') or '')
+        if re.fullmatch(r'sc_[A-Za-z0-9]{8,20}', sc_id):
+            inp['scout_id'] = sc_id
+        made = pages.create(inp, user, base_url(env))
+        if inp.get('scout_id'):
+            scout.setup()
+            db.q('update scouts set page_id = %s, updated_at = now() where id = %s', (made['id'], inp['scout_id']))
+        return jresp({'ok': True, 'page': pages.public(made)})
     m = re.fullmatch(r'/api/pages/(pg_[A-Za-z0-9]{8,20})(?:/(status|changes|publish|delete|retry|stop|reopen|redo_images|dismiss|abtest|heroes|domain|domain_check|domain_ideas|buy_link|audience|offer))?', path)
     if not m:
         return jresp({'ok': False}, 404)
@@ -278,7 +285,89 @@ def api_pages(env, path, method, p, user):
     return jresp({'ok': False}, 404)
 
 
+def api_scout_agent(env, path, method, body):
+    m = re.fullmatch(r'/api/agent/(sc_[A-Za-z0-9]{8,20})/(progress|gethookd|result|fail)', path)
+    if not m:
+        return jresp({'ok': False}, 404)
+    row = scout.agent_row(m.group(1), env.get('HTTP_AUTHORIZATION'))
+    if not row:
+        return jresp({'ok': False, 'error': 'bad scout or token'}, 401)
+    if method != 'POST':
+        return jresp({'ok': False}, 405)
+    try:
+        data = json.loads(body or b'{}')
+    except ValueError:
+        return jresp({'ok': False, 'error': 'body must be JSON'}, 400)
+    act = m.group(2)
+    if act == 'progress':
+        ok = scout.set_phase(row, str(data.get('phase') or ''), str(data.get('note') or ''))
+        return jresp({'ok': ok} if ok else {'ok': False, 'error': 'phase must be offer, market, demand or scoring'}, 200 if ok else 400)
+    if act == 'gethookd':
+        return jresp(scout.gethookd(row, data))
+    if act == 'result':
+        return jresp(scout.deliver(row, data))
+    scout.fail(row, str(data.get('reason') or 'Claude could not finish.')[:500])
+    return jresp({'ok': True})
+
+
+def api_scouts(env, path, method, p, user):
+    if not user or user['role'] == 'agent':
+        return jresp({'ok': False, 'error': 'signed out'}, 401)
+    if path == '/api/scouts' and method == 'GET':
+        rows = [scout.check(r) if r['status'] == 'scoring' else r for r in scout.list_all()]
+        return jresp({'ok': True, 'scouts': [scout.public(r) for r in rows],
+                      'ready': {'claude': agent.configured(), 'gethookd': scout.gethookd_configured()}})
+    m = re.fullmatch(r'/api/scouts/(sc_[A-Za-z0-9]{8,20})', path)
+    if m and method == 'GET':
+        row = scout.get(m.group(1))
+        if not row:
+            return jresp({'ok': False, 'error': 'Not found'}, 404)
+        return jresp({'ok': True, 'scout': scout.public(scout.check(row), full=True)})
+    if method != 'POST' or not same_origin(env):
+        return jresp({'ok': False}, 405)
+    if user['role'] not in ('owner', 'editor'):
+        return jresp({'ok': False, 'error': 'View only: ask the owner for Editor access'}, 403)
+    if path == '/api/scouts':
+        if not agent.configured():
+            return jresp({'ok': False, 'error': 'ANTHROPIC_API_KEY is not set in Vercel yet.'}, 400)
+        url = str(p.get('url') or '').strip()
+        if not re.match(r'^https?://[^\s]+$', url):
+            return jresp({'ok': False, 'error': 'Paste the offer link (starting with https://).'}, 400)
+        inp = {'url': url[:1500], 'network': str(p.get('network') or '').strip()[:30], 'payout': str(p.get('payout') or '').strip()[:60],
+               'notes': str(p.get('notes') or '').strip()[:1500]}
+        return jresp({'ok': True, 'scout': scout.public(scout.create(inp, user, base_url(env)))})
+    m = re.fullmatch(r'/api/scouts/(sc_[A-Za-z0-9]{8,20})/(recheck|archive|restore|stop|retry|delete)', path)
+    if not m:
+        return jresp({'ok': False}, 404)
+    row = scout.get(m.group(1))
+    if not row:
+        return jresp({'ok': False, 'error': 'Not found'}, 404)
+    act = m.group(2)
+    if act == 'recheck':
+        if row['status'] == 'scoring':
+            return jresp({'ok': False, 'error': 'Claude is still scoring this offer.'}, 409)
+        ans = {k: str(p.get(k) or '').strip()[:400] for k in ('payout', 'refund', 'notes')}
+        if not any(ans.values()):
+            return jresp({'ok': False, 'error': 'Type at least one answer from your affiliate manager.'}, 400)
+        return jresp({'ok': True, 'scout': scout.public(scout.recheck(row, ans, user, base_url(env)), full=True)})
+    if act in ('archive', 'restore'):
+        db.q('update scouts set archived = %s, updated_at = now() where id = %s', (act == 'archive', row['id']))
+    elif act == 'stop':
+        scout.stop(row)
+    elif act == 'retry':
+        made = scout.create(row.get('input') or {}, user, base_url(env))
+        if row['status'] == 'failed':
+            db.q('delete from scouts where id = %s', (row['id'],))
+        return jresp({'ok': True, 'scout': scout.public(made)})
+    elif act == 'delete':
+        db.q('delete from scouts where id = %s', (row['id'],))
+        return jresp({'ok': True})
+    return jresp({'ok': True, 'scout': scout.public(scout.get(row['id']), full=True)})
+
+
 def api_agent(env, path, method, body):
+    if path.startswith('/api/agent/sc_'):
+        return api_scout_agent(env, path, method, body)
     m = re.fullmatch(r'/api/agent/(pg_[A-Za-z0-9]{8,20})/(progress|image|content|fail|note|variant|hero_option)', path)
     if not m:
         return jresp({'ok': False}, 404)
@@ -932,6 +1021,8 @@ def route(env):
             return jresp({'ok': False, 'error': str(e)[:500]})
     if path == '/api/pages' or path.startswith('/api/pages/'):
         return api_pages(env, path, method, p, user)
+    if path == '/api/scouts' or path.startswith('/api/scouts/'):
+        return api_scouts(env, path, method, p, user)
 
     if path == '/api/admin/import':
         if not user or user['role'] != 'owner' or method != 'POST' or not same_origin(env):

@@ -13,6 +13,7 @@ hourly job that pulls Meta numbers and pauses losing ads. Python (one WSGI funct
 | `OWNER_EMAIL` | The owner's login email. First visit asks this person to set a password. |
 | `CRON_SECRET` | Optional. Calls to `/api/cron` with `Authorization: Bearer <CRON_SECRET>` always run; without it, `/api/cron` runs at most once every 25 minutes for anyone. |
 | `META_TOKEN` | Meta system-user token with `ads_read` + `ads_management` on the three ad accounts. |
+| `GETHOOKD_API_KEY` | Gethookd REST API key (Explore read) for Offer Scout. Optional `GETHOOKD_API_BASE` (default `https://app.gethookd.ai/api/v1`), `SCOUT_BUDGET_CENTS` (default 400 per check). |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Optional: alerts by Telegram. |
 | `RESEND_API_KEY`, `ALERT_EMAIL`, `ALERT_FROM` | Optional: alerts by email (Resend). |
 

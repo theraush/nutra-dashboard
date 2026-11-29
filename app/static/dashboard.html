@@ -1020,6 +1020,102 @@ body.noscroll{overflow:hidden;}
 .gd-tip .x{position:absolute;right:10px;top:8px;border:0;background:none;font-size:18px;color:var(--fg3);cursor:pointer}
 .gd-prev{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--accent-lt);color:var(--accent)}
 @media (max-width:640px){.gd-step{flex-wrap:wrap}.gd-show{margin-left:38px}}
+/* ── Offer Scout (square, Shopify-plain: no pills) ── */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.sc-wrap{display:flex;flex-direction:column;gap:18px;max-width:1180px}
+.sc-wrap *{border-radius:0}
+.sc-head{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.sc-head h1{margin:0;font-size:46px;font-weight:500;letter-spacing:-.045em;line-height:1.05}
+.sc-sub{margin:0;font-size:14px;color:var(--fg2)}
+.sc-help-btn{display:inline-flex;align-items:center;gap:10px;min-height:36px;padding:0 12px 0 0;border:1px solid var(--fg);background:var(--fg);color:var(--surface);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.sc-help-btn b{display:inline-grid;place-items:center;width:34px;height:34px;background:var(--surface);color:var(--fg);font-size:15px}
+.sc-stats{display:flex;flex-wrap:wrap;gap:8px}
+.sc-stat{background:var(--surface);border:1px solid var(--border);padding:10px 16px;min-width:110px}
+.sc-stat small{display:block;font-size:12px;color:var(--fg2)}.sc-stat b{font-size:20px;font-weight:600}
+.sc-card{background:var(--surface);border:1px solid var(--border);padding:20px 22px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.sc-card h2{margin:0;font-size:16px;font-weight:700}
+.sc-card h3{margin:4px 0 0;font-size:14px;font-weight:700}
+.sc-form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.sc-form label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;min-width:0}
+.sc-form label span{font-weight:400;font-size:12px;color:var(--fg2)}
+.sc-form input,.sc-form select,.sc-am input{height:46px;padding:0 12px;border:1px solid var(--border);background:var(--surface2);color:var(--fg);font:inherit;font-size:14px}
+.sc-hint{margin:0;font-size:12.5px;color:var(--fg2)}
+.sc-bar{display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:46px;padding:0 16px;border:1px solid var(--fg);background:var(--fg);color:var(--surface);font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none}
+.sc-bar.out{background:var(--surface);color:var(--fg)}
+.sc-bar:disabled{opacity:.5;cursor:default}
+.sc-link{display:inline-block;padding:8px 0 2px;border:0;border-bottom:2px solid var(--fg);background:none;color:var(--fg);font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.sc-link.mute{border-bottom-color:var(--border);color:var(--fg2)}
+.sc-tabs{display:flex;flex-wrap:wrap;gap:22px;border-bottom:1px solid var(--border)}
+.sc-tabs button{min-height:40px;padding:0 0 2px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:none;color:var(--fg2);font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.sc-tabs button.on{border-bottom-color:var(--fg);color:var(--fg)}
+.sc-sq{display:inline-block;width:9px;height:9px;flex:none}
+.sc-v{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;white-space:nowrap}
+.sc-v.go{color:var(--green)}.sc-v.go .sc-sq{background:var(--green)}
+.sc-v.conditions{color:var(--amber)}.sc-v.conditions .sc-sq{background:var(--amber)}
+.sc-v.pass{color:var(--red)}.sc-v.pass .sc-sq{background:var(--red)}
+.sc-tablewrap{background:var(--surface);border:1px solid var(--border);overflow-x:auto}
+.sc-table{width:100%;min-width:860px;border-collapse:collapse;font-size:13.5px}
+.sc-table th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--fg2);padding:12px 16px;border-bottom:1px solid var(--border);font-weight:600}
+.sc-table td{padding:14px 16px;border-bottom:1px solid var(--border);vertical-align:middle}
+.sc-table tr:last-child td{border-bottom:0}
+.sc-table .nm{color:var(--fg);font-weight:600;background:none;border:0;padding:0;font:inherit;font-weight:600;cursor:pointer;text-align:left}
+.sc-table .nm small,.sc-table td small{display:block;font-size:12px;color:var(--fg2);font-weight:400}
+.sc-num{width:56px}.sc-num b{display:block;font-size:20px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.sc-mini{height:4px;background:var(--track);margin-top:4px}.sc-mini i{display:block;height:4px}
+.sc-prog{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.sc-prog .sc-mini{flex:1 1 200px;margin:0}.sc-prog .sc-mini i{background:var(--accent)}
+.sc-empty{padding:28px 16px;text-align:center;color:var(--fg2)}
+.sc-note{padding:12px 14px;background:var(--amber-lt);color:var(--fg);font-size:13.5px}
+.sc-help{background:var(--surface);border:1px solid var(--fg);padding:20px 24px;display:flex;flex-direction:column;gap:16px}
+.sc-help-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:12px}
+.sc-help-top h2{margin:0;font-size:18px;font-weight:600}
+.sc-lang{display:flex;gap:14px;align-items:center}
+.sc-lang button{min-height:32px;padding:4px 0 2px;border:0;border-bottom:2px solid transparent;background:none;color:var(--fg2);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.sc-lang button.on{border-bottom-color:var(--fg);color:var(--fg);font-weight:700}
+.sc-help-body{display:flex;flex-wrap:wrap;gap:24px 36px}
+.sc-steps{flex:3 1 380px;min-width:0;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.sc-steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px}
+.sc-steps li>span{display:grid;place-items:center;width:28px;height:28px;background:var(--fg);color:var(--surface);font-size:13px;font-weight:600}
+.sc-steps b{font-weight:600}.sc-steps p{margin:0;color:var(--fg2)}
+.sc-gloss{flex:2 1 260px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.sc-gloss h3{margin:0;font-size:14px}.sc-gloss dl{margin:0;display:flex;flex-direction:column;gap:8px}
+.sc-gloss div{padding:10px 12px;background:var(--surface2)}.sc-gloss dt{font-weight:600}.sc-gloss dd{margin:2px 0 0;color:var(--fg2);font-size:13.5px}
+.sc-tip{margin:0;padding:12px 14px;background:var(--surface2);font-size:13px;color:var(--fg2)}.sc-tip b{color:var(--fg)}
+.sc-top{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;align-items:center}
+.sc-top h1{margin:0;font-size:30px;font-weight:600;letter-spacing:-.03em;line-height:1.15;overflow-wrap:anywhere}
+.sc-block{display:flex;border:1px solid var(--fg);flex:0 0 280px;max-width:100%}
+.sc-block span{padding:10px 14px;font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1.1;color:#fff}
+.sc-block span:first-child{flex:1;background:#111118}.sc-block span:last-child{flex:2}
+.sc-block.go span:last-child{background:#15803D}.sc-block.conditions span:last-child{background:#B45309}.sc-block.pass span:last-child{background:#DC2626}
+.sc-acts{display:flex;flex-wrap:wrap;gap:8px}.sc-acts>*{flex:1 1 200px}
+.sc-hero{background:#111118;color:#fff;padding:32px 36px;display:flex;flex-wrap:wrap;gap:36px;align-items:center;border:1px solid #111118}
+.sc-hero-l{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:14px;margin:0 auto;text-align:center}
+.sc-hero-l h2{margin:0;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#A0A0AE}
+.sc-ring{position:relative;width:220px;height:220px}
+.sc-ring i{position:absolute;left:108px;top:0;width:4px;height:22px;transform-origin:2px 110px}
+.sc-ring div{position:absolute;inset:0;display:grid;place-items:center}
+.sc-ring b{display:block;font-size:56px;font-weight:600;line-height:1;letter-spacing:-.04em}.sc-ring small{font-size:13px;color:#A0A0AE}
+.sc-hero-l p{margin:0;max-width:260px;font-size:13px;color:#D4D4DC}
+.sc-hero .sc-v.go{color:#86EFAC}.sc-hero .sc-v.conditions{color:#FCD34D}.sc-hero .sc-v.pass{color:#FCA5A5}
+.sc-cats{flex:1 1 380px;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px 28px}
+.sc-cat{display:flex;flex-direction:column;gap:6px}.sc-cat>div:first-child{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}
+.sc-cat b{font-weight:600}.sc-cat em{font-style:normal;color:#D4D4DC;font-variant-numeric:tabular-nums}
+.sc-cat .tr{height:6px;background:#2A2A38}.sc-cat .tr i{display:block;height:6px}
+.sc-cat p{margin:0;font-size:12.5px;color:#A0A0AE}
+.sc-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.sc-tile{background:var(--surface);border:1px solid var(--border);padding:14px 16px}
+.sc-tile small{display:block;font-size:12px;color:var(--fg2)}.sc-tile b{display:block;font-size:22px;font-weight:600;overflow-wrap:anywhere}
+.sc-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.sc-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}.sc-row:last-child{border-bottom:0}
+.sc-row small{display:block;font-size:12.5px;color:var(--fg2)}.sc-row>div:last-child{text-align:right;white-space:nowrap}
+.sc-angle{padding:12px 14px;background:var(--surface2)}.sc-angle small{display:block;font-size:13px;color:var(--fg2)}
+.sc-q{display:flex;gap:10px;align-items:flex-start;font-size:14px}.sc-q input{width:18px;height:18px;margin-top:2px;flex:none}
+.sc-am{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding-top:8px;border-top:1px solid var(--border)}
+.sc-am label{flex:1 1 140px;display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
+.sc-list{margin:0;padding-left:18px;font-size:13.5px;color:var(--fg2);display:flex;flex-direction:column;gap:4px}
+.sc-carry{display:flex;flex-wrap:wrap;gap:8px 18px}.sc-carry span{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;color:var(--accent)}.sc-carry .sc-sq{background:var(--accent)}
+.sc-src summary{cursor:pointer;font-weight:700;font-size:14px}.sc-src ul{margin:10px 0 0;padding-left:18px;font-size:13px}.sc-src a{overflow-wrap:anywhere}
+.sc-flex{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+@media (max-width:860px){.sc-head h1{font-size:34px}.sc-hero{padding:24px 18px}.sc-top h1{font-size:24px}.sc-block span{font-size:28px}}
 </style>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1048,6 +1144,10 @@ body.noscroll{overflow:hidden;}
     <button class="nav-pill" id="tab-budgets" onclick="switchTab('budgets')">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1" y="4" width="14" height="10" rx="1.5"/><path d="M5 4V3a2 2 0 0 1 4 0v1"/><circle cx="8" cy="9" r="1.5"/></svg>
       <span>Budgets</span>
+    </button>
+    <button class="nav-pill" id="tab-scout" onclick="switchTab('scout')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.6"/><path d="M10.4 10.4L14.5 14.5"/><path d="M5 7.6l1.4 1.3L9.2 5.6"/></svg>
+      <span>Offer Scout</span>
     </button>
     <button class="nav-pill" id="tab-pages" onclick="switchTab('pages')">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="1.5" width="11" height="13" rx="1.5"/><path d="M5 5h6M5 8h6M5 11h3.5"/></svg>
@@ -1254,6 +1354,8 @@ body.noscroll{overflow:hidden;}
     <div class="nt-row" style="justify-content:flex-end"><button type="button" class="nt-second" data-hi="cancel">Cancel</button><button type="button" class="nt-primary" data-hi="go">Archive & pause ads</button></div>
   </div>
 </div>
+<!-- ══ OFFER SCOUT (Claude scores an offer before money is spent) ══ -->
+<div id="scoutView" hidden><div class="page sc-wrap" id="scRoot"></div></div>
 <!-- ══ PAGES (Claude page builder) ══ -->
 <div id="pagesView" hidden>
 <div class="page nt-wrap">
@@ -2101,12 +2203,12 @@ function switchTab(tab){
   $('overviewView').hidden=tab!=='overview';
   $('budgetView').hidden=tab!=='budgets';
   $('settingsView').hidden=tab!=='settings';
-  $('testsView').hidden=true;$('pagesView').hidden=tab!=='pages';$('historyView').hidden=tab!=='history';$('accountsView').hidden=tab!=='accounts';
-  ['overview','budgets','pages','accounts','history','updates','settings','guide'].forEach(t=>{const b=$('tab-'+t);if(b)b.classList.toggle('active',t===tab);});
+  $('testsView').hidden=true;$('scoutView').hidden=tab!=='scout';$('pagesView').hidden=tab!=='pages';$('historyView').hidden=tab!=='history';$('accountsView').hidden=tab!=='accounts';
+  ['overview','budgets','scout','pages','accounts','history','updates','settings','guide'].forEach(t=>{const b=$('tab-'+t);if(b)b.classList.toggle('active',t===tab);});
   if($('guideView'))$('guideView').hidden=tab!=='guide';$('updatesView').hidden=tab!=='updates';if(tab==='updates'&&window.upShow)window.upShow();if(tab==='guide'&&window.gdShow)window.gdShow();
   if(tab==='accounts'&&window.acShow)window.acShow();if(window.navPagesSync)window.navPagesSync();
   try{$('tab-'+tab).scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}
-  if(tab==='pages'&&window.pgShow)window.pgShow();if(tab==='history'&&window.hiShow)window.hiShow();
+  if(tab==='pages'&&window.pgShow)window.pgShow();if(tab==='scout'&&window.scShow)window.scShow();if(tab==='history'&&window.hiShow)window.hiShow();
   document.querySelector('.settings-btn').classList.toggle('on',tab==='settings');
   if(tab==='overview')renderOverview();else if(tab==='budgets')renderBudgets();
 }
@@ -2143,7 +2245,7 @@ function initBadge(){
   b.title=warn.length?warn.join('\n'):(hrs>3?'The hourly sync hasn’t updated this page for a while':'Meta and JVZoo numbers, refreshed hourly');
 }
 document.addEventListener('DOMContentLoaded',()=>{
-  initDP();initMenus();initBadge();initAds();initBudgets();stInit();if(window.pgInit)window.pgInit();
+  initDP();initMenus();initBadge();initAds();initBudgets();stInit();if(window.pgInit)window.pgInit();if(window.scInit)window.scInit();
   $('focusChip').addEventListener('click',()=>{view.focus=null;fProd='all';rerenderAll();});
   renderOverview();
   let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(activeTab==='overview')redrawSparks();},150);});
@@ -2863,7 +2965,7 @@ function nfShow(n){const f=g('pgForm');if(!f)return;if(n>1&&!f.elements.url.repo
 
 function render(){if(mode==='list'){g('pgList').hidden=false;g('pgDetail').hidden=true;renderList();return;}
   g('pgList').hidden=true;g('pgDetail').hidden=false;
-  if(mode==='new'){g('pgDetail').innerHTML=formHtml();thumbs();setAud(0);nfShow(nfStep=1);return;}
+  if(mode==='new'){g('pgDetail').innerHTML=formHtml();thumbs();setAud(0);nfShow(nfStep=1);if(pre){const f=g('pgForm'),set=(n,v)=>{if(f.elements[n]&&v)f.elements[n].value=v;};set('url',pre.url);set('name',pre.name);set('network',pre.network);set('buy',(pre.buy||[]).join('\n'));set('notes',pre.notes);if(pre.buy&&pre.buy.length)f.querySelector('.pg-sum').open=true;f.dataset.scout=pre.scout||'';pre=null;toast('Filled in from Offer Scout. Pick the audience, then build.');}return;}
   const p=list.find(x=>x.id===openId);if(!p){mode='list';render();return;}
   if(!classic){psRender(p);return;}
   const keep=g('pgChanges')&&g('pgChanges').value;const hadFrame=document.querySelector('#pgDetail iframe');
@@ -2907,10 +3009,11 @@ async function act(a){const p=list.find(x=>x.id===openId);if(!p)return;
 async function submit(ev){ev.preventDefault();const f=ev.target,v=n=>(f.elements[n].value||'').trim();
   if(ups.some(u=>!u.url&&!u.err)){toast('Wait until the images finish uploading');return;}
   const btn=f.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Starting Claude…';
-  try{const kind=(f.querySelector('input[name=kind]:checked')||{}).value||'advertorial';const audience={preset:f.dataset.preset||'',gender:v('aud_gender'),age:v('aud_age'),country:v('aud_country'),notes:v('aud_notes')};const j=await api('/api/pages',{kind,audience,url:v('url'),name:v('name'),network:v('network'),buy_links:v('buy').split(/\s*\n\s*/).filter(Boolean),images:ups.filter(u=>u.url).map(u=>u.url),notes:v('notes')});
+  try{const kind=(f.querySelector('input[name=kind]:checked')||{}).value||'advertorial';const audience={preset:f.dataset.preset||'',gender:v('aud_gender'),age:v('aud_age'),country:v('aud_country'),notes:v('aud_notes')};const j=await api('/api/pages',{kind,audience,url:v('url'),name:v('name'),network:v('network'),buy_links:v('buy').split(/\s*\n\s*/).filter(Boolean),images:ups.filter(u=>u.url).map(u=>u.url),notes:v('notes'),scout_id:f.dataset.scout||''});
     list.unshift(j.page);ups=[];openId=j.page.id;mode=j.page.status==='failed'?'detail':'detail';render();}
   catch(err){toast(err.message);btn.disabled=false;btn.textContent='Build page';}}
 window.addEventListener('resize',()=>{const p=mode==='detail'&&!classic&&list.find(x=>x.id===openId);if(p)psPreview(p);});
+let pre=null;window.pgPrefill=x=>{pre=x;mode='new';ups=[];};
 window.pgShow=async()=>{await load();render();startTimer();};
 window.psSteps=()=>{const p=mode==='detail'&&!classic&&list.find(x=>x.id===openId);if(!p)return null;const cur=psStep(p),t=p.test||{};return{id:p.id,build:PS_BUILD.map(b=>({k:b[0],l:b[1],done:psDone(p,b[0]),on:cur===b[0]})),grow:[{k:'test',l:'Split test',on:cur==='test',live:t.state==='running',ready:t.state==='ready'},{k:'results',l:'Results',on:cur==='results'}]};};window.psGoExt=k=>psGo(k);window.pgList=()=>list;window.pgOpen=async id=>{if(!list.length)await load();openId=id;mode='detail';g('pgDetail').dataset.sig='';render();refreshOpen().then(render);window.scrollTo(0,0);if(window.navPagesSync)window.navPagesSync();};window.pgCurrent=()=>mode==='detail'?openId:null;
 window.pgInit=()=>{canEdit=['owner','editor'].includes(me().role)||!window.NUTRA_HOSTED;
@@ -3298,5 +3401,171 @@ window.ntInit=async()=>{
   }catch(err){note('Tests could not load: '+(err.message||err));}};
 })();
 window.stShow=s=>{if(s)setSub(s);};
+})();
+// ── Offer Scout: Claude scores an affiliate offer (offer page, checkout, Gethookd, reviews) before money is spent ──
+(function(){
+const g=id=>document.getElementById(id),e=s=>esc(s==null?'':s);
+let list=[],ready={claude:true,gethookd:true},openId=null,filt='all',help=false,canEdit=false,timer=null,full={},copied=false,busy=false;
+let lang=(()=>{try{return localStorage.getItem('nutra_scout_lang')||'en';}catch(err){return'en';}})();
+const me=()=>window.NUTRA_ME||{};
+async function api(path,body){const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(body)}:{credentials:'same-origin'});
+  const j=await r.json().catch(()=>({ok:false,error:'Server error'}));if(!r.ok||j.ok===false)throw new Error(j.error||('Error '+r.status));return j;}
+const VW={go:'Go',conditions:'Conditions',pass:'Pass'};
+const VC={go:'#16A34A',conditions:'#D97706',pass:'#DC2626'};
+const badge=v=>v?`<span class="sc-v ${v}"><i class="sc-sq"></i>${VW[v]}</span>`:'';
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'');}catch(err){return u||'';}};
+const day=d=>d?new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
+const nameOf=s=>(s.summary&&s.summary.name)||host((s.input||{}).url)||'Offer';
+function phaseInfo(s){const ph=s.phases||[],i=Math.max(0,ph.findIndex(x=>x.id===s.phase));return{label:(ph[i]||{}).label||'Starting',pct:Math.round((i+0.5)/Math.max(1,ph.length)*100),n:i+1,of:ph.length};}
+
+// help text, EN and RU (RU for Alex)
+const H={en:{t:'How to use Offer Scout',close:'Close',gt:'What the words mean',tipH:'Good to know:',
+  tip:'an unknown payout caps the score at 65. Scores come from data (ad spend, how long ads run, reviews, payout), not from how the page looks.',
+  steps:[['Paste the offer link, hit Score it.','Add the payout if you know it. Takes about 5 minutes.'],['Read the verdict.',''],['Open the scorecard.',"See the math, who's winning, and the angles that work."],
+    ['Ask your affiliate manager.','Hit "Copy questions for Telegram", send them, type in the answers, then hit Recheck score.'],['Hit Start test.','It opens a new page in Pages with the research already filled in.']],
+  rules:{go:'80+ · test it',conditions:'65–79 · fix the listed items first',pass:'under 65 · skip it'},
+  gloss:[['Break-even CPA','The most you can pay per sale without losing money.'],['EPC','What each click to the offer earns you.'],['Max CPM','The most you can pay per 1,000 ad views.'],['Rebills','Repeat charges on a subscription. Never counted in break-even.']]},
+ ru:{t:'Как пользоваться Offer Scout',close:'Закрыть',gt:'Что значат слова',tipH:'Важно:',
+  tip:'если выплата неизвестна, оценка не выше 65. Оценка строится на данных (траты на рекламу, сколько крутятся объявления, отзывы, выплата), а не на внешнем виде страницы.',
+  steps:[['Вставьте ссылку на оффер и нажмите Score it.','Добавьте выплату, если знаете. Около 5 минут.'],['Посмотрите вердикт.',''],['Откройте карточку оффера.','Там расчёты, кто зарабатывает и рабочие углы.'],
+    ['Спросите аффилиат-менеджера.','Нажмите «Copy questions for Telegram», отправьте, впишите ответы и нажмите Recheck score.'],['Нажмите Start test.','Откроется новая страница в Pages с готовым исследованием.']],
+  rules:{go:'80+ · тестируем',conditions:'65–79 · сначала выполните условия',pass:'меньше 65 · пропускаем'},
+  gloss:[['Break-even CPA','Максимум, который можно платить за продажу без убытка.'],['EPC','Сколько приносит один клик на оффер.'],['Max CPM','Максимум за 1000 показов рекламы.'],['Rebills','Повторные списания по подписке. В break-even не считаем.']]}};
+function helpHtml(){if(!help)return'';const t=H[lang]||H.en;
+  return`<section class="sc-help" aria-label="${e(t.t)}"><div class="sc-help-top"><h2>${e(t.t)}</h2><div class="sc-lang"><div role="group" aria-label="Language" class="sc-lang">
+    <button type="button" data-sclang="en" class="${lang==='en'?'on':''}" aria-pressed="${lang==='en'}">EN</button><button type="button" data-sclang="ru" class="${lang==='ru'?'on':''}" aria-pressed="${lang==='ru'}">RU</button></div>
+    <button type="button" class="sc-link mute" data-schelp>${e(t.close)} ×</button></div></div>
+  <div class="sc-help-body"><ol class="sc-steps">${t.steps.map((s,i)=>`<li><span aria-hidden="true">${i+1}</span><div><b>${e(s[0])}</b>${s[1]?`<p>${e(s[1])}</p>`:''}
+    ${i===1?`<div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">${['go','conditions','pass'].map(v=>`<span>${badge(v)} <span style="color:var(--fg2)">${e(t.rules[v])}</span></span>`).join('')}</div>`:''}</div></li>`).join('')}</ol>
+    <div class="sc-gloss"><h3>${e(t.gt)}</h3><dl>${t.gloss.map(x=>`<div><dt>${e(x[0])}</dt><dd>${e(x[1])}</dd></div>`).join('')}</dl></div></div>
+  <p class="sc-tip"><b>${e(t.tipH)}</b> ${e(t.tip)}</p></section>`;}
+const helpBtn=()=>`<button type="button" class="sc-help-btn" data-schelp aria-expanded="${help}"><b aria-hidden="true">?</b>How to use this page</button>`;
+
+// ── list ──
+function counts(){const live=list.filter(s=>!s.archived);const c={all:live.length,go:0,conditions:0,pass:0,archived:list.length-live.length};
+  live.forEach(s=>{if(s.status==='done'&&c[s.verdict]!=null)c[s.verdict]++;});return c;}
+function rowHtml(s){const nm=nameOf(s),i=s.input||{},sm=s.summary||{};
+  const sub=[i.network,host(i.url)].filter(Boolean).join(' · ');
+  const name=`<td><button type="button" class="nm" data-scopen="${e(s.id)}">${e(nm)}<small>${e(sub)}</small></button></td>`;
+  if(s.status==='scoring'){const p=phaseInfo(s);return`<tr>${name}<td colspan="5"><div class="sc-prog"><div class="sc-mini"><i style="width:${p.pct}%"></i></div><span style="font-size:13px;color:var(--fg2)">Scoring · step ${p.n} of ${p.of}: ${e(p.label)}</span></div></td>
+    <td style="text-align:right">${canEdit?`<button type="button" class="sc-link mute" data-scact="stop" data-id="${e(s.id)}">Stop</button>`:''}</td></tr>`;}
+  if(s.status==='failed')return`<tr>${name}<td colspan="5" style="color:var(--red)">${e(s.error||'Claude could not finish.')}</td>
+    <td style="text-align:right">${canEdit?`<button type="button" class="sc-link" data-scact="retry" data-id="${e(s.id)}">Try again</button>`:''}</td></tr>`;
+  const v=s.verdict,act=s.page_id?`<button type="button" class="sc-link mute" data-scpage="${e(s.page_id)}">Page →</button>`:v==='pass'?`<button type="button" class="sc-link" data-scopen="${e(s.id)}">Open →</button>`:`<button type="button" class="sc-link" data-scopen="${e(s.id)}">${v==='go'?'Start test →':'See conditions →'}</button>`;
+  return`<tr>${name}<td><div style="display:flex;align-items:center;gap:14px"><div class="sc-num"><b>${s.score}</b><div class="sc-mini"><i style="width:${s.score}%;background:${VC[v]}"></i></div></div>${badge(v)}</div></td>
+    <td>${e(sm.break_even||'')}</td><td>${/unknown/i.test(sm.payout||'')?`<span style="color:var(--amber);font-weight:600">Unknown</span>`:e(sm.payout||'')}</td>
+    <td>${e(sm.longest||'')}${sm.longest_note?`<small>${e(sm.longest_note)}</small>`:''}</td><td style="color:var(--fg2)">${day(s.finished_at||s.created_at)}</td><td style="text-align:right">${act}</td></tr>`;}
+function listHtml(){const c=counts();
+  const rows=list.filter(s=>filt==='archived'?s.archived:!s.archived&&(filt==='all'||(s.status==='done'&&s.verdict===filt)))
+    .sort((a,b)=>(b.status==='scoring')-(a.status==='scoring')||(b.score||0)-(a.score||0));
+  const sent=list.filter(s=>s.page_id).length,worth=c.go+c.conditions;
+  const miss=[!ready.claude&&'ANTHROPIC_API_KEY',!ready.gethookd&&'GETHOOKD_API_KEY'].filter(Boolean);
+  return`<div class="sc-head"><h1>Offer Scout</h1>${helpBtn()}</div>
+  <p class="sc-sub" style="margin-top:-8px">Check an affiliate offer before you spend a dollar on it. Claude scores it on data, not looks.</p>
+  ${helpHtml()}
+  <div class="sc-stats"><div class="sc-stat"><small>Checked</small><b>${c.all}</b></div><div class="sc-stat"><small>Worth testing</small><b style="color:var(--green)">${worth}</b></div><div class="sc-stat"><small>Sent to Pages</small><b>${sent}</b></div></div>
+  ${miss.length?`<div class="sc-note">Not set up yet in Vercel: <b>${miss.join(' and ')}</b>.${!ready.gethookd&&ready.claude?' Claude will use web search for competitor ads until the Gethookd key is added.':''}</div>`:''}
+  <section class="sc-card" aria-labelledby="scChk"><h2 id="scChk">Check an offer</h2>
+    <form class="sc-form" id="scForm" autocomplete="off">
+      <label style="flex:3 1 320px">Offer link <span>sales page, VSL or your affiliate link</span><input type="url" name="url" required placeholder="https://shop.example.com/products/…"></label>
+      <label style="flex:1 1 150px">Network<select name="network"><option value="">Not sure</option><option>JVZoo</option><option>ClickBank</option><option>Digistore24</option><option>BuyGoods</option><option>Everflow</option><option>MaxWeb</option><option>Other</option></select></label>
+      <label style="flex:1 1 150px">Payout <span>optional</span><input name="payout" placeholder="$ per sale or %"></label>
+      <button type="submit" class="sc-bar" style="min-width:160px"${canEdit&&ready.claude?'':' disabled'}>Score it<span aria-hidden="true">→</span></button>
+    </form>
+    <p class="sc-hint">Checks the offer page and checkout, competitor ads in Gethookd and reviews. About 5 minutes. Unknown payout caps the score at 65.</p></section>
+  <div class="sc-tabs" role="group" aria-label="Filter by verdict">${[['all','All'],['go','Go'],['conditions','Conditions'],['pass','Pass'],['archived','Archived']].map(([k,l])=>
+    `<button type="button" data-scfilt="${k}" class="${filt===k?'on':''}" aria-pressed="${filt===k}">${VC[k]&&filt!==k?`<i class="sc-sq" style="background:${VC[k]}"></i>`:''}${l} ${c[k]||0}</button>`).join('')}</div>
+  <div class="sc-tablewrap"><table class="sc-table"><thead><tr><th scope="col">Offer</th><th scope="col">Score</th><th scope="col">Break-even</th><th scope="col">Payout</th><th scope="col">Longest rival ad</th><th scope="col">Checked</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>${rows.length?rows.map(rowHtml).join(''):`<tr><td colspan="7" class="sc-empty">${filt==='all'?'No offers checked yet. Paste a link above.':'Nothing here.'}</td></tr>`}</tbody></table></div>
+  <p class="sc-hint">Go = 80+ · Conditions = 65–79 · Pass = under 65. Start test opens a new page in Pages with the research filled in.</p>`;}
+
+// ── scorecard ──
+function ticks(score){const n=60,lit=Math.round(score/100*n),mix=(a,b,k)=>Math.round(a+(b-a)*k);let h='';
+  for(let i=0;i<n;i++){let c='#2A2A38';if(i<lit){const k=lit>1?i/(lit-1):0;c=`rgb(${mix(239,34,score>=80?k:0)},${mix(68,197,score>=80?k:0)},${mix(68,94,score>=80?k:0)})`;
+      if(score<80)c=`rgb(${mix(239,245,k)},${mix(68,158,k)},${mix(68,11,k)})`;}
+    h+=`<i style="transform:rotate(${i*6}deg);background:${c}"></i>`;}return h;}
+const barC=p=>p<40?'#EF4444':p<70?'#F59E0B':'#22C55E';
+function detailHtml(s){const r=s.result||{},m=r.math||{},v=s.verdict,i=s.input||{};
+  const head=`<div class="sc-flex"><button type="button" class="sc-link mute" data-scback>← All offers</button>${helpBtn()}</div>${helpHtml()}`;
+  if(s.status==='scoring'&&!r.categories){const p=phaseInfo(s);return head+`<section class="sc-card"><h1 style="margin:0;font-size:26px;font-weight:600">${e(nameOf(s))}</h1>
+    <div class="sc-prog"><div class="sc-mini"><i style="width:${p.pct}%"></i></div><span style="color:var(--fg2)">Scoring · step ${p.n} of ${p.of}: ${e(p.label)}</span></div>
+    <ul class="sc-list">${(s.log||[]).slice(-5).map(l=>`<li>${e(l.text)}</li>`).join('')}</ul></section>`;}
+  if(s.status==='failed'&&!r.categories)return head+`<section class="sc-card"><h1 style="margin:0;font-size:26px;font-weight:600">${e(nameOf(s))}</h1><p style="margin:0;color:var(--red)">${e(s.error||'Claude could not finish.')}</p>
+    ${canEdit?`<div class="sc-acts"><button type="button" class="sc-bar" data-scact="retry" data-id="${e(s.id)}">Try again<span aria-hidden="true">↻</span></button></div>`:''}</section>`;
+  const startLbl=v==='pass'?'Start test anyway':'Start test';
+  const acts=canEdit?`<div class="sc-acts">${s.page_id?`<button type="button" class="sc-bar out" data-scpage="${e(s.page_id)}">Open its page<span aria-hidden="true">→</span></button>`:`<button type="button" class="sc-bar" data-scstart>${startLbl}<span aria-hidden="true">→</span></button>`}
+    <button type="button" class="sc-bar out" data-scgoto="scAm">Recheck<span aria-hidden="true">↻</span></button>
+    <button type="button" class="sc-bar out" data-scact="${s.archived?'restore':'archive'}" data-id="${e(s.id)}">${s.archived?'Restore':'Archive'}<span aria-hidden="true">${s.archived?'↺':'×'}</span></button></div>`:'';
+  const scoring=s.status==='scoring'?`<div class="sc-note">Claude is re-scoring with your answers. This page updates by itself.</div>`:s.status==='failed'?`<div class="sc-note">${e(s.error||'')}</div>`:'';
+  const top=`<section class="sc-card" style="padding:22px 24px"><div class="sc-top"><div style="flex:1 1 360px;min-width:0"><h1>${e(r.name||nameOf(s))}</h1>
+    <p class="sc-sub" style="margin-top:6px;font-size:13px">${e([host(r.url||i.url),r.network||i.network,r.price,'checked '+day(s.finished_at)].filter(Boolean).join(' · '))}</p>
+    <p style="margin:12px 0 0;font-size:14.5px">${e(r.line||'')}</p></div>
+    <div><div class="sc-block ${v}"><span>${s.score}</span><span>${VW[v]||''}</span></div>${r.capped?`<p class="sc-hint" style="margin-top:6px">Capped at 65 until the payout is known</p>`:''}</div></div>${acts}</section>`;
+  const cats=(r.categories||[]).map(c=>{const p=Math.round(c.score/c.max*100);return`<div class="sc-cat"><div><b>${e(c.label)}</b><em>${c.score}/${c.max}</em></div><div class="tr"><i style="width:${p}%;background:${barC(p)}"></i></div><p>${e(c.evidence)}</p></div>`;}).join('');
+  const hero=`<section class="sc-hero" aria-labelledby="scSc"><div class="sc-hero-l"><h2 id="scSc">Offer score</h2><div class="sc-ring" role="img" aria-label="Score ${s.score} out of 100">${ticks(s.score)}<div><span><b>${s.score}</b><small>/ 100</small></span></div></div>${badge(v)}</div><div class="sc-cats">${cats}</div></section>`;
+  const tile=(l,val,n,warn)=>`<div class="sc-tile"><small>${e(l)}</small><b${warn?' style="color:var(--amber)"':''}>${e(val||'—')}</b><small>${e(n||'')}</small></div>`;
+  const tiles=`<div class="sc-tiles">${tile('Break-even CPA',m.break_even_cpa,m.break_even_note)}${tile('Payout',m.payout,m.payout_note,/unknown/i.test(m.payout||''))}${tile('Max CPM it can pay',m.max_cpm,m.max_cpm_note)}${tile('Longest rival ad',m.longest_rival_ad,m.longest_rival_note)}</div>`;
+  const win=`<section class="sc-card"><h2>Who's winning <span style="font-weight:400;font-size:12px;color:var(--fg2)">Gethookd · active ads</span></h2>${(r.winners||[]).length?(r.winners||[]).slice(0,5).map(w=>`<div class="sc-row"><div><b>${e(w.name)}</b><small>${e(w.detail)}</small></div><div><b>${e(w.days!=null?w.days+' days':'')}</b><small>${e(w.tier||'')}</small></div></div>`).join(''):'<p class="sc-hint">No competitor ads found.</p>'}</section>`;
+  const ang=`<section class="sc-card"><h2>Angles that work <span style="font-weight:400;font-size:12px;color:var(--fg2)">go into the page</span></h2>${(r.angles||[]).map(a=>`<div class="sc-angle"><b>${e(a.name)}</b><small>"${e(a.hook)}"</small></div>`).join('')||'<p class="sc-hint">None yet.</p>'}</section>`;
+  const qs=r.am_questions||[];
+  const am=`<section class="sc-card" id="scAm"><div class="sc-flex"><h2>Ask your affiliate manager</h2><button type="button" class="sc-bar out" style="min-height:36px;font-size:13px" data-sccopy>${copied?'Copied':'Copy questions for Telegram'}</button></div>
+    ${qs.map((q,k)=>`<label class="sc-q"><input type="checkbox">${e(q)}</label>`).join('')}
+    ${(r.conditions||[]).length?`<h3>To make it work</h3><ul class="sc-list">${r.conditions.map(c=>`<li>${e(c)}</li>`).join('')}</ul>`:''}
+    ${canEdit?`<form class="sc-am" id="scRecheck" autocomplete="off"><label>Payout they gave<input name="payout" placeholder="$ per sale" value="${e((i.answers||{}).payout||'')}"></label><label>Refund rate<input name="refund" placeholder="%" value="${e((i.answers||{}).refund||'')}"></label>
+      <label style="flex-basis:100%">Anything else they said <input name="notes" placeholder="e.g. bundles coming next week, US warehouse" value="${e((i.answers||{}).notes||'')}"></label>
+      <button type="submit" class="sc-bar" style="min-width:170px"${s.status==='scoring'?' disabled':''}>Recheck score<span aria-hidden="true">↻</span></button></form>`:''}</section>`;
+  const carry=`<section class="sc-card"><h2>Goes into the page</h2><p class="sc-hint">Start test fills the new page's notes with this, so the research isn't done twice.</p>
+    <div class="sc-carry">${['Angles and hooks','Winning competitors','Bundles seen','Claims to avoid','Buyer words and objections'].map(x=>`<span><i class="sc-sq"></i>${x}</span>`).join('')}</div>
+    ${(r.reasons_win||[]).length?`<h3>Could win because</h3><ul class="sc-list">${r.reasons_win.map(x=>`<li>${e(x)}</li>`).join('')}</ul>`:''}
+    ${(r.reasons_fail||[]).length?`<h3>Could fail because</h3><ul class="sc-list">${r.reasons_fail.map(x=>`<li>${e(x)}</li>`).join('')}</ul>`:''}
+    ${r.test_plan?`<h3>Test plan</h3><p style="margin:0;font-size:13.5px;color:var(--fg2)">${e(r.test_plan)}</p>`:''}
+    ${(r.unknowns||[]).length?`<h3>Still unknown</h3><ul class="sc-list">${r.unknowns.map(x=>`<li>${e(x)}</li>`).join('')}</ul>`:''}</section>`;
+  const src=(r.sources||[]).length?`<details class="sc-card sc-src"><summary>Sources (${r.sources.length})</summary><ul>${r.sources.map(x=>`<li><a href="${e(x.url)}" target="_blank" rel="noopener">${e(x.title||x.url)}</a></li>`).join('')}</ul></details>`:'';
+  return head+scoring+top+hero+tiles+`<div class="sc-grid2">${win}${ang}${am}${carry}</div>`+src;}
+
+function render(){const root=g('scRoot');if(!root)return;
+  const focus=document.activeElement&&root.contains(document.activeElement)&&document.activeElement.matches('input,select,textarea');if(focus)return;
+  if(openId){const s=full[openId]||list.find(x=>x.id===openId);if(!s){openId=null;return render();}root.innerHTML=detailHtml(s);}else root.innerHTML=listHtml();
+  if(window.navPagesSync)window.navPagesSync();}
+async function load(){try{const j=await api('/api/scouts');list=j.scouts||[];ready=j.ready||ready;}catch(err){list=list||[];toast('Offer Scout could not load: '+err.message);}}
+async function loadOne(id){try{const j=await api('/api/scouts/'+id);full[id]=j.scout;const k=list.findIndex(x=>x.id===id);if(k>=0)list[k]={...list[k],...j.scout};}catch(err){toast(err.message);}}
+async function tick(){if(typeof activeTab==='undefined'||activeTab!=='scout'||busy)return;
+  if(openId){const s=full[openId];if(s&&s.status!=='scoring')return;await loadOne(openId);}else{if(!list.some(s=>s.status==='scoring'))return;await load();}render();}
+function startTimer(){clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)tick();},10000);}
+async function open(id){openId=id;copied=false;render();await loadOne(id);render();window.scrollTo(0,0);}
+function startTest(s){const r=s.result||{},i=s.input||{};
+  const nets={jvzoo:'jvzoo',clickbank:'clickbank',digistore24:'digistore',buygoods:'buygoods',everflow:'everflow',wealthpay:'wealthpay'};
+  const net=nets[String(r.network||i.network||'').toLowerCase().replace(/\s/g,'')]||'other';
+  const buy=((r.facts||{}).bundles||[]).map(b=>b&&b.url).filter(u=>/^https?:\/\//.test(u||''));
+  if(!window.pgPrefill){toast('Pages is not available here');return;}
+  window.pgPrefill({url:i.url||r.url,name:r.name||'',network:net,buy,notes:s.page_notes||'',scout:s.id});switchTab('pages');}
+async function act(btn){const id=btn.dataset.id,a=btn.dataset.scact;
+  if((a==='archive'||a==='stop')&&btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent=a==='stop'?'Click again to stop':'Click again to archive';return;}
+  busy=true;btn.disabled=true;try{const j=await api('/api/scouts/'+id+'/'+a,{});
+    if(a==='retry'){list=list.filter(x=>x.id!==id);delete full[id];list.unshift(j.scout);if(openId===id)openId=null;toast('Started again');}
+    else{if(j.scout){full[id]=j.scout;const k=list.findIndex(x=>x.id===id);if(k>=0)list[k]=j.scout;}toast(a==='archive'?'Archived':a==='restore'?'Restored':'Stopped');if(a==='archive'&&openId===id)openId=null;}}
+  catch(err){toast(err.message);}busy=false;render();}
+window.scShow=async()=>{await load();render();startTimer();};
+window.scInit=()=>{canEdit=['owner','editor'].includes(me().role)||!window.NUTRA_HOSTED;const v=g('scoutView');if(!v)return;
+  v.addEventListener('click',ev=>{const t=ev.target;let x;
+    if(t.closest('[data-schelp]')){help=!help;render();return;}
+    if((x=t.closest('[data-sclang]'))){lang=x.dataset.sclang;try{localStorage.setItem('nutra_scout_lang',lang);}catch(err){}render();return;}
+    if((x=t.closest('[data-scfilt]'))){filt=x.dataset.scfilt;render();return;}
+    if((x=t.closest('[data-scopen]'))){open(x.dataset.scopen);return;}
+    if(t.closest('[data-scback]')){openId=null;load().then(render);return;}
+    if((x=t.closest('[data-scpage]'))){switchTab('pages');if(window.pgOpen)window.pgOpen(x.dataset.scpage);return;}
+    if((x=t.closest('[data-scact]'))){act(x);return;}
+    if((x=t.closest('[data-scgoto]'))){const el=g(x.dataset.scgoto);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});const f=el.querySelector('input[name=payout]');if(f)setTimeout(()=>f.focus(),400);}return;}
+    if(t.closest('[data-scstart]')){const s=full[openId];if(s)startTest(s);return;}
+    if(t.closest('[data-sccopy]')){const s=full[openId];if(!s)return;const r=s.result||{};
+      const txt=`Hi! Before I test ${r.name||'this offer'}:\n`+(r.am_questions||[]).map((q,k)=>`${k+1}. ${q}`).join('\n');
+      try{navigator.clipboard.writeText(txt).then(()=>{copied=true;render();toast('Copied: paste it into Telegram');},()=>toast('Could not copy'));}catch(err){toast('Could not copy');}return;}});
+  v.addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target,val=n=>(f.elements[n]?f.elements[n].value:'').trim();const b=f.querySelector('button[type=submit]');
+    if(f.id==='scForm'){if(!f.elements.url.reportValidity())return;b.disabled=true;b.innerHTML='Starting Claude…';busy=true;
+      try{const j=await api('/api/scouts',{url:val('url'),network:val('network'),payout:val('payout')});list.unshift(j.scout);filt='all';f.reset();toast(j.scout.status==='failed'?j.scout.error:'Claude is scoring it. About 5 minutes.');}
+      catch(err){toast(err.message);}busy=false;b.disabled=false;document.activeElement.blur();render();}
+    if(f.id==='scRecheck'){const body={payout:val('payout'),refund:val('refund'),notes:val('notes')};if(!body.payout&&!body.refund&&!body.notes){toast('Type at least one answer first');return;}
+      b.disabled=true;busy=true;try{const j=await api('/api/scouts/'+openId+'/recheck',body);full[openId]=j.scout;toast('Claude is re-scoring it');}catch(err){toast(err.message);b.disabled=false;}
+      busy=false;document.activeElement.blur();render();window.scrollTo(0,0);}});};
 })();
 </script>
