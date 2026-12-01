@@ -72,6 +72,6 @@
     };
   }
   const dbApi = { doc: docRef, collection: colRef };
-  const userApi = { me: async () => ME ? { id: ME.id, email: ME.email, name: ME.name, isOwner: ME.role === 'owner', canEdit: ME.role === 'owner' || ME.role === 'editor' } : null };
+  const userApi = { me: async () => ME ? { id: ME.id, email: ME.email, name: ME.name, isOwner: ME.role === 'owner', canEdit: ME.role === 'owner' || ME.role === 'admin', canWork: ['owner', 'admin', 'buyer'].includes(ME.role), role: ME.role } : null };
   window.claude = { use: async n => n === 'db' ? dbApi : n === 'user' ? userApi : null };
 })();

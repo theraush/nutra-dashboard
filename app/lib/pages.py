@@ -15,6 +15,7 @@ alter table pages add column if not exists delivered_at timestamptz;
 alter table pages add column if not exists summary text;
 alter table pages add column if not exists domain text;
 create unique index if not exists pages_domain_uq on pages (domain) where domain is not null;
+alter table pages add column if not exists assigned_to text;
 """
 
 # phase -> (label, typical minutes). The dashboard's countdown sums the phases still ahead.
@@ -39,8 +40,19 @@ def setup():
         db.kv_set('networks/everflow', {'name': 'Everflow', 'help': 'Everflow partner portal → Postbacks → Add postback → pick the offer → Server postback URL → paste the Sale postback',
                                         'notes': 'Our pages add sub1 = ad ID, sub2 = campaign, sub3 = fbclid, sub5 = A/B version to the tracking link automatically.',
                                         'saleTemplate': EVERFLOW_SALE, 'clickTemplate': '', 'updatedAt': '2026-11-27T00:00:00Z'})
+    # Pages made before roles existed belong to the owner until an admin assigns them (Vlad, Dec 2026).
+    db.q("update pages set assigned_to = %s where assigned_to is null", (os.environ.get('OWNER_EMAIL', '').strip().lower() or 'owner',))
     abtest.setup()
     heroes.setup()
+
+
+def owns(user, row):
+    """Admins change every page; a media buyer only the pages assigned to them."""
+    if not user or not row:
+        return False
+    if user.get('role') in ('owner', 'admin'):
+        return True
+    return user.get('role') == 'buyer' and (row.get('assigned_to') or '').lower() == (user.get('email') or '').lower()
 
 
 def now():
@@ -59,7 +71,7 @@ def public(row, full=False):
     if not row:
         return None
     phases = CHANGE_PHASES if (row.get('revisions') or []) and row['status'] in ('queued', 'building') else INFO_PHASES if row.get('kind') == 'info' else PHASES
-    out = {k: row.get(k) for k in ('id', 'slug', 'kind', 'name', 'status', 'phase', 'error', 'published', 'created_by', 'domain')}
+    out = {k: row.get(k) for k in ('id', 'slug', 'kind', 'name', 'status', 'phase', 'error', 'published', 'created_by', 'assigned_to', 'domain')}
     out.update({'input': row.get('input') or {}, 'started_at': iso(row.get('started_at')), 'finished_at': iso(row.get('finished_at')),
                 'updated_at': iso(row.get('updated_at')), 'created_at': iso(row.get('created_at')),
                 'phases': [{'id': p, 'label': l, 'minutes': m} for p, l, m in phases], 'revisions': len(row.get('revisions') or []),
@@ -449,9 +461,9 @@ def create(inp, user, base):
     setup()
     pid, tok = new_id(), secrets.token_urlsafe(24)
     slug = unique_slug(inp.get('name') or re.sub(r'^www\.', '', re.sub(r'^https?://', '', inp.get('url', ''))).split('.')[0])
-    db.q("""insert into pages (id, slug, kind, name, status, phase, input, token_hash, created_by, started_at)
-            values (%s,%s,%s,%s,'building','starting',%s,%s,%s, now())""",
-         (pid, slug, inp.get('kind') or 'advertorial', inp.get('name') or None, db.J(inp), token_hash(tok), user['email']))
+    db.q("""insert into pages (id, slug, kind, name, status, phase, input, token_hash, created_by, assigned_to, started_at)
+            values (%s,%s,%s,%s,'building','starting',%s,%s,%s,%s, now())""",
+         (pid, slug, inp.get('kind') or 'advertorial', inp.get('name') or None, db.J(inp), token_hash(tok), user['email'], user['email']))
     row = get(pid)
     try:
         s = agent.start_session(system_prompt(), f"{row['kind']}: {inp.get('name') or inp.get('url')}", job_text(row, tok, base), pid)

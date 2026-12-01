@@ -55,6 +55,12 @@ https://nutra-dashboard-taupe.vercel.app). Pushing to `main` deploys automatical
   - **Updates** tab (sidebar, red dot until seen): `app/guide/updates.json` (newest first; en + `ru_t`/`ru_d` for Alex; tag new|better|fix)
     + posts by owner/editors in kv `updates/custom`; seen ids per user in kv `private/updates_seen/<hash>`. API `/api/updates`, `/seen`, `/post`.
     **With every change people will notice, add an entry to `app/guide/updates.json` in the same commit.**
+  - **Roles** (Dec 2026, `auth.role_of`/`is_admin`/`can_work`): owner > admin > buyer (media buyer; old stored "editor" = buyer) > viewer.
+    Buyers build pages/scouts/rules but change only pages with `pages.assigned_to` = their email (`pages.owns`) and rules with `createdBy` = them;
+    they never delete, archive (`/api/history` op archive → request in kv `config/archive_requests`), manage team, offers, networks, ad accounts
+    or see `private/*`. Pages made before roles were backfilled to the owner; admins reassign via `/api/pages/<id>/assign`.
+    Activity log: `lib/activity.py` → kv `private/activity` {items}, admin-only `/api/activity`, Settings → Activity.
+    kv docs listed by `/api/db` op all must be objects (lists are skipped).
   - `static/dashboard.html` — the page. `static/shim.js` gives it `window.claude.use('db'|'user')` backed by `/api/db`.
   - `app/README.md` — env vars and routes.
 - `dashboard.html` (repo root) — same page, used by the old Claude artifact. **After editing the page, copy it to

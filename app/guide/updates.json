@@ -2,6 +2,15 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-01-roles",
+   "date": "2026-12-01",
+   "tag": "new",
+   "t": "New access levels: Admin, Media buyer, Viewer",
+   "d": "Media buyers build pages, offer checks and pause rules, but change only the pages assigned to them and the rules they made, and can't delete or archive (they send an archive request instead). Admins can assign any page to a media buyer (\"Belongs to\" at the top of a page) and see who did what in Settings → Activity.",
+   "ru_t": "Новые уровни доступа: Admin, Media buyer, Viewer",
+   "ru_d": "Media buyer создаёт страницы, проверки офферов и правила паузы, но меняет только назначенные ему страницы и свои правила, и не может удалять или архивировать (вместо этого отправляет запрос админу). Админ назначает страницу байеру («Belongs to» вверху страницы) и видит, кто что сделал, в Настройки → Activity."
+  },
+  {
    "id": "u-2026-11-29-guide-en",
    "date": "2026-11-29",
    "tag": "better",

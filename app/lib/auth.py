@@ -48,12 +48,32 @@ def find(email):
     return next((m for m in ms if m.get('pwHash')), ms[0] if ms else None)
 
 
+# Roles (Dec 2026): owner (OWNER_EMAIL) > admin > buyer (media buyer) > viewer.
+# admin  = everything except changing the owner.
+# buyer  = builds pages / scouts / rules; changes only pages assigned to them and rules they made; never deletes or archives.
+# viewer = looks only. The old stored role "editor" means buyer.
+ROLE_LABEL = {'owner': 'Owner', 'admin': 'Admin', 'buyer': 'Media buyer', 'viewer': 'Viewer'}
+
+
+def stored_role(r):
+    return 'admin' if r == 'admin' else 'buyer' if r in ('buyer', 'editor', 'owner') else 'viewer'
+
+
 def role_of(m):
     if not m:
         return None
     if owner_email() and (m.get('email') or '').lower() == owner_email():
         return 'owner'
-    return 'editor' if m.get('role') in ('editor', 'owner') else 'viewer'
+    return stored_role(m.get('role'))
+
+
+def is_admin(user):
+    return bool(user) and user.get('role') in ('owner', 'admin')
+
+
+def can_work(user):
+    """Owner, admin or media buyer (not viewers, not the Claude task key)."""
+    return bool(user) and user.get('role') in ('owner', 'admin', 'buyer')
 
 
 def needs_setup():

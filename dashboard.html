@@ -982,6 +982,11 @@ body.noscroll{overflow:hidden;}
 /* guide (Russian, only for listed people) */
 .gd-head{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
 .gd-prog{height:10px;border-radius:999px;background:var(--track);overflow:hidden;margin:6px 0 2px}.gd-prog i{display:block;height:100%;background:var(--green);border-radius:999px;transition:width .4s}
+/* Roles: page ownership */
+.ps-own{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.ps-ro{font-size:13px;color:var(--fg2);background:var(--surface2,#eee);border:1px solid var(--border);border-radius:6px;padding:6px 10px}
+.ps-assign{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--fg2);white-space:nowrap}
+.ps-assign select{border:1px solid var(--border);border-radius:6px;padding:6px 8px;font:inherit;background:var(--surface,#fff);color:var(--fg);max-width:180px}
 /* Updates */
 .nav-pill{position:relative}.up-dot{position:absolute;top:9px;left:24px;width:9px;height:9px;border-radius:50%;background:#EF4444;box-shadow:0 0 0 2px var(--surface,#fff)}
 .up-n{display:inline-flex;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#EF4444;color:#fff;font-size:11.5px;font-weight:700;align-items:center;justify-content:center;margin-left:8px;vertical-align:middle}
@@ -1400,6 +1405,7 @@ body.noscroll{overflow:hidden;}
       <button type="button" class="fpill active" data-st="rules" role="tab" aria-selected="true">Pause rules</button>
       <button type="button" class="fpill" data-st="networks" role="tab" aria-selected="false">Affiliate networks</button>
       <button type="button" class="fpill" data-st="users" role="tab" aria-selected="false">Users</button>
+      <button type="button" class="fpill" data-st="activity" role="tab" aria-selected="false" hidden>Activity</button>
     </div>
   </div>
   <div class="st-body">
@@ -1478,11 +1484,18 @@ body.noscroll{overflow:hidden;}
         <form id="stTeamForm" class="st-g3" autocomplete="off">
           <label class="st-f">Name<input id="stTmName" required maxlength="80"></label>
           <label class="st-f">Email<input id="stTmEmail" type="email" required maxlength="120"></label>
-          <label class="st-f">Access<select id="stTmRole"><option value="editor">Editor: can change settings</option><option value="viewer">Viewer: can only look</option></select></label>
+          <label class="st-f">Access<select id="stTmRole"><option value="buyer">Media buyer: builds pages, own work only</option><option value="admin">Admin: everything</option><option value="viewer">Viewer: can only look</option></select></label>
           <label class="st-f" id="stTmPwWrap" hidden>Password (8+ characters)<input id="stTmPw" type="text" minlength="8" maxlength="200" autocomplete="new-password" placeholder="They sign in with this"></label>
           <label class="st-f" style="grid-column:1/-1">Note (optional)<input id="stTmNote" maxlength="160" placeholder="e.g. media buyer for GLP"></label>
           <div><button class="btn btn-p st-btn" type="submit">Add user</button></div>
         </form>
+      </div>
+    </div>
+    <div class="st-body" data-stv="activity" hidden>
+      <div class="card st-card">
+        <div class="st-spread"><h2 class="st-h">Activity</h2><button type="button" class="btn btn-g st-btn sm" id="stActReload">Refresh</button></div>
+        <div class="st-muted">Who did what: pages, A/B tests, rules, team, ad accounts and archiving. Newest first.</div>
+        <div class="tbl-wrap"><table class="ptbl"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody id="stAct"><tr><td colspan="3" class="st-empty">Loading…</td></tr></tbody></table></div>
       </div>
     </div>
   </div>
@@ -1834,7 +1847,7 @@ function menuSpec(kind,btn){
     {type:'radio',label:'Daily chart',items:[['spend','Spend'],['impr','Impressions'],['clicks','Link clicks'],['lpv','Landing page views']].map(([id,l])=>({id,label:l,on:view.spark[k]===id})),pick:id=>{view.spark[k]=id;}},
     {type:'action',label:'Dashboard',items:[{id:'focus',label:view.focus===k?'Show all products again':`Focus dashboard on ${P.name}`,run:()=>{view.focus=view.focus===k?null:k;fProd=view.focus||'all';}}]},
     {type:'action',label:'Links',items:[{id:'ads',label:'Show ads for this offer',run:()=>openAds(k),keepToast:true},...(P.lander?[{id:'lander',label:`Open landing page ↗`,href:P.lander,sub:P.lander.replace(/^https?:\/\//,'')}]:[]),{id:'edit',label:'Edit offer & budget',run:()=>{switchTab('settings');window.stShow('offers');}},
-      ...(window.hiCanEdit&&window.hiCanEdit()?[{id:'archive',label:'Archive product (done testing)…',sub:'Pauses its ads and moves it to History',run:()=>window.hiArchive(k),keepToast:true}]:[]),
+      ...(window.hiCanEdit&&window.hiCanEdit()?[{id:'archive',label:'Archive product (done testing)…',sub:'Pauses its ads and moves it to History',run:()=>window.hiArchive(k),keepToast:true}]:window.hiCanRequest&&window.hiCanRequest()?[{id:'archive',label:'Ask an admin to archive…',sub:'Admins archive (it pauses the ads)',run:()=>window.hiArchive(k,true),keepToast:true}]:[]),
       ...P.buy.map(([l,u])=>({id:'buy',label:`Copy ${l} buy link`,copy:u,sub:'Copy only: opening it counts as a checkout visit'})),
       {id:'ads',label:'Copy Ads Manager link',copy:`https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${P.acct}`,sub:`Account ${P.acct}`}]}]};}
   if(kind==='table')return{title:'Ad accounts table',groups:[
@@ -2275,18 +2288,18 @@ const offerList=()=>(typeof OFFERS!=='undefined'?OFFERS:[]);
 const offerName=k=>k==='all'||!k?'All offers':((offerList().find(o=>o.key===k)||{}).name||k);
 
 const S={rules:[],networks:[],team:[],auto:null,sync:null,log:[],pb:null,autoplan:null,offers:[],notes:[]};
-let db=null,canWrite=false,booted=false,sub='rules',editingNet=null;
+let db=null,canWrite=false,canWork=false,myEmail='',booted=false,sub='rules',editingNet=null;
 
 function note(msg,html){const n=g('stNote');n.textContent='';if(html)n.append(...html);else n.textContent=msg;n.hidden=false;}
-async function write(fn){if(!db||!canWrite){note('You can\'t change settings here.');return false;}
+async function write(fn){if(!db||!(canWrite||canWork)){note('You can\'t change settings here.');return false;}
   try{await fn();g('stNote').hidden=true;return true;}catch(e){note('Couldn\'t save: '+((e&&e.message)||'unknown error')+'. Try again.');return false;}}
 function armDelete(btn,go){if(btn.classList.contains('armed')){go();return;}btn.classList.add('armed');const t=btn.textContent;btn.textContent='Confirm';setTimeout(()=>{btn.classList.remove('armed');btn.textContent=t;},4000);}
 
 function setSub(s){if(!window.claude)return;sub=s;document.querySelectorAll('#settingsView [data-st]').forEach(b=>{const on=b.dataset.st===s;b.classList.toggle('active',on);b.setAttribute('aria-selected',on);});
-  document.querySelectorAll('#settingsView [data-stv]').forEach(v=>v.hidden=v.dataset.stv!==s);}
+  document.querySelectorAll('#settingsView [data-stv]').forEach(v=>v.hidden=v.dataset.stv!==s);if(s==='activity')loadActivity();}
 
 function renderSync(){const s=S.sync,box=g('stSync');box.textContent='';
-  if(HOSTED&&canWrite){const b=el('button',{class:'st-linkbtn',type:'button',text:'Sync now'});b.addEventListener('click',syncNow);setTimeout(()=>box.append(' · ',b),0);}
+  if(HOSTED&&(canWrite||canWork)){const b=el('button',{class:'st-linkbtn',type:'button',text:'Sync now'});b.addEventListener('click',syncNow);setTimeout(()=>box.append(' · ',b),0);}
   if(!s){box.append(el('span',{class:'st-dot'}),el('span',{text:'Waiting for the next hourly sync to report here.'}));return;}
   const age=(Date.now()-new Date(s.at).getTime())/36e5,ok=s.ok&&s.pushed!==false;
   box.append(el('span',{class:'st-dot '+(!ok?'bad':age>2?'warn':'ok')}),el('span',{text:`Last sync ${when(s.at)}`+(ok?' · dashboard updated':' · '+(s.error||'dashboard not updated'))+(s.paused?` · ${s.paused} ad${s.paused>1?'s':''} paused`:'')+(age>2?' · more than 2 hours ago':'')}));}
@@ -2299,7 +2312,7 @@ function mergeNotes(){if(typeof NOTES==='undefined')return;let added=0;
   for(const n of S.notes||[]){if(!n.day||!n.text)continue;if(!NOTES.some(x=>x.d===n.day&&x.t===n.text&&(x.p||null)===(n.product||null))){NOTES.push({d:n.day,p:n.product||null,t:n.text});added++;}}
   if(added&&typeof activeTab!=='undefined'&&activeTab==='overview')renderOverview();}
 function initHosted(){if(!HOSTED)return;
-  g('stTeamNote').innerHTML='Add someone, then press <b>Copy invite link</b> and send it to them (WhatsApp, email…). They open it, choose their own password and they\'re in. Links work once and for 7 days. <b>Editor</b> can change settings, <b>Viewer</b> can only look.';
+  g('stTeamNote').innerHTML='Add someone, then press <b>Copy invite link</b> and send it to them (WhatsApp, email…). They open it, choose their own password and they\'re in. Links work once and for 7 days. <b>Admin</b> can do everything. <b>Media buyer</b> builds pages, offer checks and pause rules, changes only their own pages and rules, and can\'t delete or archive. <b>Viewer</b> can only look.';
   const btn=g('stTeamForm').querySelector('button[type=submit]');if(btn)btn.textContent='Create invite';
   const who=g('stWho');const out=el('a',{href:'/logout',class:'st-linkbtn',text:'Sign out',style:'margin-left:8px'});who.after(el('div',{style:'margin-top:4px'},out));
   const link=document.getElementById('addNoteLink'),form=document.getElementById('noteForm');
@@ -2317,16 +2330,18 @@ async function saveAuto(patch){const a={enabled:true,maxPerRun:10,protectLast:tr
 function sentence(r){const M=ST_METRICS[r.metric]||{label:r.metric,dir:'above',unit:'$'};const thr=M.unit==='%'?`${r.threshold}%`:money(r.threshold);
   return [r.mode==='alert'?'Alert me':'Pause ad',' if ',el('b',{text:M.label}),` is ${M.dir} `,el('b',{text:thr})];}
 const meta=r=>`${ST_WIN[r.window]||r.window} · after ${money(r.minSpend||0)} spend${r.minImpr?` and ${Number(r.minImpr).toLocaleString()} impressions`:''} · ${offerName(r.offer)}${r.protectBelowCpa?` · winners under ${money(r.protectBelowCpa)}/sale protected`:''}`;
-function renderRules(){const list=g('stRuleList');list.textContent='';g('stAddRule').disabled=!canWrite;
+const ruleMine=r=>canWrite||(canWork&&(r.createdBy||'').toLowerCase()===myEmail);
+const teamName=em=>{const m=(S.team||[]).find(x=>(x.email||'').toLowerCase()===(em||'').toLowerCase());return m?(m.name||m.email):(em||'');};
+function renderRules(){const list=g('stRuleList');list.textContent='';g('stAddRule').disabled=!(canWrite||canWork);
   if(!S.rules.length){list.append(el('div',{class:'st-empty',text:'No rules yet. Add one: for example, pause an ad when its link CTR stays under 0.8% after $20 of spend.'}));return;}
   for(const r of [...S.rules].sort((a,b)=>(a.createdAt||'').localeCompare(b.createdAt||''))){
-    const tog=el('input',{type:'checkbox','aria-label':'Rule on or off'});tog.checked=!!r.enabled;tog.disabled=!canWrite;
+    const own=ruleMine(r);const tog=el('input',{type:'checkbox','aria-label':'Rule on or off'});tog.checked=!!r.enabled;tog.disabled=!own;
     tog.addEventListener('change',()=>write(()=>db.doc('rules/'+r.id).update({enabled:tog.checked,updatedAt:new Date().toISOString()})));
-    const del=el('button',{class:'btn btn-r st-btn sm',type:'button',text:'Delete'});del.disabled=!canWrite;
+    const del=el('button',{class:'btn btn-r st-btn sm',type:'button',text:'Delete'});del.disabled=!canWrite;del.hidden=!canWrite;
     del.addEventListener('click',()=>armDelete(del,()=>write(()=>db.doc('rules/'+r.id).delete())));
-    const ed=el('button',{class:'btn btn-g st-btn sm',type:'button',text:'Edit',onclick:()=>openRule(r)});ed.disabled=!canWrite;
+    const ed=el('button',{class:'btn btn-g st-btn sm',type:'button',text:'Edit',onclick:()=>openRule(r)});ed.disabled=!own;if(!own)ed.title='Made by '+(teamName(r.createdBy)||'an admin')+': only they or an admin can change it';
     list.append(el('div',{class:'st-rule'+(r.enabled?'':' off')},el('label',{class:'st-sw'},tog,el('i')),
-      el('div',{style:'min-width:0'},el('div',{class:'s'},...sentence(r),' ',el('span',{class:'st-tag '+(r.mode==='alert'?'alert':'pause'),text:r.mode==='alert'?'alert only':'pauses'}),r.auto?' ':null,r.auto?el('span',{class:'st-tag auto',text:'Do it for me'}):null),el('div',{class:'m',text:meta(r)+(r.enabled?'':' · off')})),
+      el('div',{style:'min-width:0'},el('div',{class:'s'},...sentence(r),' ',el('span',{class:'st-tag '+(r.mode==='alert'?'alert':'pause'),text:r.mode==='alert'?'alert only':'pauses'}),r.auto?' ':null,r.auto?el('span',{class:'st-tag auto',text:'Do it for me'}):null),el('div',{class:'m',text:meta(r)+(r.enabled?'':' · off')+(HOSTED?' · by '+(r.createdBy?teamName(r.createdBy):'admin'):'')})),
       el('div',{class:'st-row',style:'gap:6px'},ed,del)));}}
 function openRule(r){const R=r?{...r}:{enabled:true,offer:'all',metric:'ctr',threshold:0.8,minSpend:20,minImpr:1000,window:'3d',mode:'pause'};
   const box=g('stRuleEditor');box.hidden=false;box.textContent='';
@@ -2399,10 +2414,10 @@ function netEditor(n){const N=n||{name:'',affiliateId:'',accountEmail:'',reports
 function renderTeam(){const tb=g('stTeam');tb.textContent='';g('stTeamForm').querySelectorAll('input,select,button').forEach(i=>i.disabled=!canWrite);
   if(!S.team.length){tb.append(el('tr',{},el('td',{colspan:'5',class:'st-empty',text:'No one added yet.'})));return;}
   for(const m of [...S.team].sort((a,b)=>(a.addedAt||'').localeCompare(b.addedAt||''))){
-    const role=el('select',{class:'st-sel','aria-label':'Access for '+(m.name||m.email)},el('option',{value:'editor',text:'Editor'}),el('option',{value:'viewer',text:'Viewer'}));role.value=m.role||'viewer';role.disabled=!canWrite;
+    let role=el('select',{class:'st-sel','aria-label':'Access for '+(m.name||m.email)},el('option',{value:'admin',text:'Admin'}),el('option',{value:'buyer',text:'Media buyer'}),el('option',{value:'viewer',text:'Viewer'}));role.value=m.role==='admin'?'admin':['editor','buyer','owner'].includes(m.role)?'buyer':'viewer';role.disabled=!canWrite;
     role.addEventListener('change',()=>write(()=>db.doc('team/'+m.id).update({role:role.value})));
     const del=el('button',{class:'btn btn-r st-btn sm',type:'button',text:'Remove'});del.disabled=!canWrite;del.addEventListener('click',()=>armDelete(del,()=>write(()=>db.doc('team/'+m.id).delete())));
-    if(HOSTED&&window.NUTRA_ME&&(m.email||'').toLowerCase()===window.NUTRA_ME.email&&window.NUTRA_ME.role==='owner'){del.hidden=true;role.disabled=true;}
+    if(HOSTED&&(m.isOwner||((m.email||'').toLowerCase()===(window.NUTRA_ME||{}).email&&(window.NUTRA_ME||{}).role==='owner'))){del.hidden=true;role=el('span',{text:'Owner'});}
     let pwCell=null;
     if(HOSTED){const me=window.NUTRA_ME||{},self=(m.email||'').toLowerCase()===me.email;
       if(m.hasPassword){
@@ -2412,6 +2427,7 @@ function renderTeam(){const tb=g('stTeam');tb.textContent='';g('stTeamForm').que
             const ok=el('button',{class:'btn btn-p st-btn sm',type:'button',text:'Save'});
             ok.addEventListener('click',async()=>{if(i.value.length<8){note('Passwords need at least 8 characters.');return;}if(await write(()=>db.doc('team/'+m.id).update({password:i.value}))&&typeof toast==='function')toast('Password saved');});
             pwCell.replaceChildren(el('div',{class:'st-row'},i,ok));i.focus();});}
+        else if(m.isOwner)pwCell=el('div',{class:'st-muted'},'Signed up');
         else{const rs=el('button',{class:'st-linkbtn',type:'button',text:'Reset login'});rs.disabled=!canWrite;
           rs.addEventListener('click',()=>armDelete(rs,async()=>{if(await write(()=>db.doc('team/'+m.id).update({resetLogin:true}))&&typeof toast==='function')toast('Login reset: send them the new invite link');}));
           pwCell=el('div',{class:'st-muted'},'Signed up · ',rs);}}
@@ -2425,6 +2441,11 @@ function renderTeam(){const tb=g('stTeam');tb.textContent='';g('stTeamForm').que
         nl.addEventListener('click',()=>write(()=>db.doc('team/'+m.id).update({newInvite:true})));pwCell=el('div',{class:'st-muted'},'Not invited yet · ',nl);}}
     tb.append(el('tr',{},el('td',{text:m.name||''}),el('td',{style:'overflow-wrap:anywhere'},m.email||'',pwCell),el('td',{style:'min-width:110px'},role),el('td',{class:'st-muted',text:m.note||''}),el('td',{style:'text-align:right'},del)));}}
 
+async function loadActivity(){const tb=g('stAct');if(!tb||!HOSTED)return;
+  try{const r=await fetch('/api/activity',{credentials:'same-origin'});const j=await r.json();if(!j.ok)throw new Error('Admins only');tb.textContent='';
+    if(!j.items.length){tb.append(el('tr',{},el('td',{colspan:'3',class:'st-empty',text:'Nothing yet. Actions show up here from now on.'})));return;}
+    for(const x of j.items)tb.append(el('tr',{},el('td',{style:'white-space:nowrap',text:when(x.at)}),el('td',{style:'white-space:nowrap',text:x.who||''}),el('td',{style:'min-width:240px',text:x.text||''})));}
+  catch(err){tb.textContent='';tb.append(el('tr',{},el('td',{colspan:'3',class:'st-empty',text:err.message})));}}
 function renderTh(){const f=[['stThCtr','minCtr'],['stThCt','minCt'],['stThLpv','minLpv'],['stThCo','coClicks'],['stThBench','coBench']];
   f.forEach(([id,k])=>{const i=g(id);if(i&&document.activeElement!==i)i.value=TH[k];if(i)i.disabled=!canWrite;});
   const b=g('stThForm')&&g('stThForm').querySelector('button');if(b)b.disabled=!canWrite;}
@@ -2514,7 +2535,9 @@ async function boot(){booted=true;renderAll();
     document.querySelectorAll('#settingsView [data-stv],#settingsView .st-sub,#stSync').forEach(x=>x.hidden=true);
     note('',['Settings are only shown and changed in the Claude version of this dashboard. ',el('a',{href:CLAUDE_URL,target:'_blank',rel:'noopener',text:'Open it in Claude ↗'})]);
     g('stNote').classList.remove('bad');return;}
-  const u=await C.use('user');if(u){const me=await u.me();canWrite=!!(me.canEdit||me.isOwner);g('stWho').textContent=me.isOwner?'Pause rules, affiliate networks and your team · you own these settings':canWrite?'Pause rules, affiliate networks and your team · you can change them':'View only: ask Vlad for Editor access to change settings';}
+  const u=await C.use('user');if(u){const me=await u.me();canWrite=!!(me.canEdit||me.isOwner);canWork=!!(me.canWork||canWrite);myEmail=(me.email||'').toLowerCase();
+    g('stWho').textContent=me.isOwner?'Pause rules, affiliate networks and your team · you own these settings':canWrite?'Pause rules, affiliate networks and your team · you can change them':canWork?'Media buyer: you can add pause rules and change your own. Ask an admin for the rest.':'View only: ask an admin for access to change settings';
+    if(HOSTED){const ub=document.querySelector('#settingsView [data-st="users"]'),ab=document.querySelector('#settingsView [data-st="activity"]');if(ub)ub.hidden=!canWrite;if(ab)ab.hidden=!canWrite;}}
   db=await C.use('db');
   if(!db){canWrite=false;note('Settings can\'t load in this view. Open the dashboard on claude.ai while signed in.');renderAll();return;}
   let loaded=false;const timer=setTimeout(()=>{if(!loaded)note('Settings can\'t be reached right now. They\'ll appear as soon as the connection comes back.');},10000);
@@ -2535,6 +2558,7 @@ function init(){
   g('stAutoProtect').addEventListener('change',e=>saveAuto({protectLast:e.target.checked}));
   g('stAutoMax').addEventListener('change',e=>{const v=Math.max(1,Math.min(50,parseInt(e.target.value,10)||10));e.target.value=v;saveAuto({maxPerRun:v});});
   g('stAddRule').addEventListener('click',()=>openRule(null));
+  g('stActReload').addEventListener('click',loadActivity);
   g('stAutoGo').addEventListener('click',previewAutoPlan);
   g('stThForm').addEventListener('submit',async e=>{e.preventDefault();const n=id=>parseFloat(g(id).value);
     const v={minCtr:n('stThCtr'),minCt:n('stThCt'),minLpv:Math.round(n('stThLpv')),coClicks:Math.round(n('stThCo')),coBench:n('stThBench')};
@@ -2557,7 +2581,9 @@ let items=[],open=null,arch=null;
 const usd=v=>(v<0?'−':'')+'$'+Math.abs(Number(v||0)).toLocaleString('en-US',{minimumFractionDigits:Math.abs(v)%1?2:0,maximumFractionDigits:2});
 const day=d=>d?new Date(d+'T12:00:00Z').toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'}):'—';
 const me=()=>window.NUTRA_ME||{};
-window.hiCanEdit=()=>!!window.NUTRA_HOSTED&&['owner','editor'].includes(me().role);
+window.hiCanEdit=()=>!!window.NUTRA_HOSTED&&['owner','admin'].includes(me().role);
+window.hiCanRequest=()=>!!window.NUTRA_HOSTED&&me().role==='buyer';
+let reqs=[],reqMode=false;
 async function api(body){const r=await fetch('/api/history',body?{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(body)}:{credentials:'same-origin'});
   const j=await r.json().catch(()=>({ok:false,error:'Server error'}));if(!r.ok||j.ok===false)throw new Error(j.error||('Error '+r.status));return j;}
 function ended(x){return x.autopaused_at?'Auto-paused, then archived':'Archived';}
@@ -2582,16 +2608,23 @@ function render(){const t=items.reduce((a,x)=>({spend:a.spend+(x.spend||0),rev:a
     <td class="num" data-l="Spend">${usd(x.spend)}</td><td class="num" data-l="Clicks">${Number(x.clicks||0).toLocaleString()}</td><td class="num" data-l="Checkouts">${x.checkouts||0}</td><td class="num" data-l="Sales">${x.sales||0}</td>
     <td class="num ${x.profit<0?'hi-neg':'hi-pos'}" data-l="Profit">${usd(x.profit)}</td><td data-l="How it ended"><span class="hi-end">${ended(x)}</span></td><td class="hi-why" data-l="Why we stopped">${e(x.reason||'—')}</td></tr>${open===x.key?detail(x):''}`).join('')}
   </tbody></table></div>`;}
-async function load(){try{items=(await api()).items||[];}catch(err){g('hiRows').innerHTML=`<div class="hi-empty">${e(err.message)}</div>`;return;}render();}
+function renderReqs(){let box=g('hiReqs');if(!box){box=document.createElement('div');box.id='hiReqs';const r=g('hiRows');r.parentNode.insertBefore(box,r);}
+  box.innerHTML=reqs.length?`<div class="card" style="padding:16px 20px;margin-bottom:14px;border-left:3px solid var(--amber,#D97706)"><b>Archive requests</b><div class="nt-hint" style="margin:2px 0 8px">Media buyers asked you to archive these. Archiving pauses the product's ads.</div>
+    ${reqs.map(r=>{const P=(typeof PROD!=='undefined'&&PROD[r.key])||{name:r.key};return`<div class="nt-row" style="justify-content:space-between;border-top:1px solid var(--border);padding-top:8px;margin-top:8px"><div style="min-width:0"><b>${e(P.name)}</b> <span class="nt-hint">· ${e(r.by)} · ${e((r.at||'').slice(0,16).replace('T',' '))}</span>${r.reason?`<div class="nt-hint">${e(r.reason)}</div>`:''}</div><div class="nt-row"><button type="button" class="nt-link" data-hireqx="${e(r.key)}">Dismiss</button><button type="button" class="nt-primary" style="min-height:36px" data-hireq="${e(r.key)}">Archive…</button></div></div>`;}).join('')}</div>`:'';}
+async function load(){try{const j=await api();items=j.items||[];reqs=j.requests||[];}catch(err){g('hiRows').innerHTML=`<div class="hi-empty">${e(err.message)}</div>`;return;}render();renderReqs();}
 window.hiShow=load;
-window.hiArchive=k=>{const P=(typeof PROD!=='undefined'&&PROD[k])||{name:k};arch=k;g('hiModalTitle').textContent='Archive '+P.name+'?';g('hiReason').value='';g('hiModal').hidden=false;setTimeout(()=>g('hiReason').focus(),30);};
+window.hiArchive=(k,request)=>{const P=(typeof PROD!=='undefined'&&PROD[k])||{name:k};arch=k;reqMode=!!request;g('hiModalTitle').textContent=(request?'Ask an admin to archive ':'Archive ')+P.name+'?';g('hiReason').value=((reqs.find(r=>r.key===k)||{}).reason)||'';
+  const go=document.querySelector('[data-hi="go"]');if(go)go.textContent=request?'Send request':'Archive & pause ads';g('hiModal').hidden=false;setTimeout(()=>g('hiReason').focus(),30);};
 function close(){g('hiModal').hidden=true;arch=null;}
 document.addEventListener('click',async ev=>{
   const b=ev.target.closest('[data-hi]');if(b){if(b.dataset.hi==='cancel')return close();if(!arch)return;b.disabled=true;b.textContent='Pausing ads…';
+    if(reqMode){try{await api({op:'request',key:arch,reason:g('hiReason').value});toast('Sent. An admin will archive it.');close();}catch(err){toast(err.message);}b.disabled=false;b.textContent='Send request';return;}
     try{const j=await api({op:'archive',key:arch,reason:g('hiReason').value});const it=j.item||{};
       toast(it.pause_error?'Archived. '+it.pause_error:`Archived. Paused ${(it.paused_campaigns||[]).length} campaign(s).`);close();setTimeout(()=>location.reload(),1400);}
     catch(err){toast(err.message);b.disabled=false;b.textContent='Archive & pause ads';}return;}
   if(ev.target===g('hiModal'))return close();
+  const rq=ev.target.closest('[data-hireq]');if(rq){window.hiArchive(rq.dataset.hireq,false);return;}
+  const rx=ev.target.closest('[data-hireqx]');if(rx){try{await api({op:'dismiss_request',key:rx.dataset.hireqx});reqs=reqs.filter(r=>r.key!==rx.dataset.hireqx);renderReqs();}catch(err){toast(err.message);}return;}
   const rs=ev.target.closest('[data-hirestore]');if(rs){if(rs.dataset.sure!=='1'){rs.dataset.sure='1';rs.textContent='Click again to restore';return;}
     try{await api({op:'restore',key:rs.dataset.hirestore});toast('Restored. It shows on Overview again; ads stay paused.');setTimeout(()=>location.reload(),1200);}catch(err){toast(err.message);}return;}
   const row=ev.target.closest('[data-hikey]');if(row&&!ev.target.closest('a')){open=open===row.dataset.hikey?null:row.dataset.hikey;render();}});
@@ -2601,7 +2634,9 @@ if(location.hash==='#history')setTimeout(()=>{if(typeof switchTab==='function')s
 // ── Pages: Claude builds advertorials through the API; this tab starts builds, shows the countdown and the result ──
 (function(){
 const g=id=>document.getElementById(id),e=s=>esc(s==null?'':s);
-let list=[],ready={claude:true,images:true},openId=null,mode='list',timer=null,ups=[],view='desktop',canEdit=false;
+let list=[],ready={claude:true,images:true},openId=null,mode='list',timer=null,ups=[],view='desktop',canEdit=false,canWork=false,isAdm=false,team=[];
+const pageOwn=p=>canWork&&(isAdm||(p.assigned_to||'').toLowerCase()===(me().email||'').toLowerCase());
+const ownerName=p=>{const em=(p.assigned_to||'').toLowerCase();const t=team.find(x=>x.email===em);return t?t.name:(em||'an admin');};
 const me=()=>window.NUTRA_ME||{};
 async function api(path,body){const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(body)}:{credentials:'same-origin'});
   const j=await r.json().catch(()=>({ok:false,error:'Server error'}));if(!r.ok||j.ok===false)throw new Error(j.error||('Error '+r.status));return j;}
@@ -2784,7 +2819,7 @@ function detailHtml(p){const head=`<div class="nt-head"><button type="button" cl
     ${domainHtml(p)}
     ${abHtml(p)}
     ${canEdit?`<section class="card nt-panel"><b>Request changes</b><textarea id="pgChanges" rows="3" placeholder="e.g. Make the headline about memory, shorter opening, use the second uploaded photo as hero"></textarea>
-    <div class="nt-row"><button type="button" class="nt-primary" data-pgact="changes">Send changes</button><span class="nt-hint">Claude updates the page in about 7 minutes.</span><span style="flex:1"></span><button type="button" class="nt-link nt-del" data-pgact="delete">Delete page</button></div></section>`:''}`;}
+    <div class="nt-row"><button type="button" class="nt-primary" data-pgact="changes">Send changes</button><span class="nt-hint">Claude updates the page in about 7 minutes.</span><span style="flex:1"></span>${isAdm?'<button type="button" class="nt-link nt-del" data-pgact="delete">Delete page</button>':''}</div></section>`:''}`;}
 // ── Page Studio: one step per screen (build steps + grow), live preview on the right ──
 let classic=false,nfStep=1;const stepOf={},testDraft={},psAcc={data:null,loading:false};
 const PS_BUILD=[['product','Product','What we\'re selling'],['audience','Audience','Who it\'s for'],['write','Write','Headline and copy'],['photo','Hero photo','The top photo'],['link','Buy link','Your affiliate link'],['ads','Ad account','Which account runs it'],['domain','Domain','Your own address'],['publish','Go live','Final check']];
@@ -2798,7 +2833,11 @@ function audLabel(a){if(!a)return'';return[({women:'Women',men:'Men',both:'Men &
 function psShell(p){return`<div class="ps" id="psShell" data-id="${e(p.id)}"><div class="ps-top" id="psTop"></div><div class="ps-grid"><nav class="ps-rail" id="psRail" aria-label="Steps"></nav><div class="ps-main" id="psMain"></div>
   <aside class="ps-pv" id="psPv"><div class="ps-pvh"><b>Preview</b><div class="ps-seg"><button type="button" data-pspv="desktop">Desktop</button><button type="button" data-pspv="phone">Phone</button></div></div>
   <div class="ps-frame" id="psFrame"><iframe title="Page preview" loading="lazy"></iframe></div><a class="ps-pvlink" id="psPvLink" target="_blank" rel="noopener">Open the full page ↗</a></aside></div></div>`;}
-function psTop(p){return`<button type="button" class="nt-link" data-pgback>← All pages</button><div class="ps-title"><h1>${e(p.name||p.input.name||'New page')}</h1>${chip(p)}</div><span style="flex:1"></span>
+function ownBar(p){if(!window.NUTRA_HOSTED)return'';
+  const sel=isAdm?`<label class="ps-assign">Belongs to <select data-pgassign>${team.map(t=>`<option value="${e(t.email)}"${t.email===(p.assigned_to||'').toLowerCase()?' selected':''}>${e(t.name)}${t.role==='buyer'?'':' (admin)'}</option>`).join('')}${team.some(t=>t.email===(p.assigned_to||'').toLowerCase())?'':`<option selected>${e(ownerName(p))}</option>`}</select></label>`:'';
+  const ro=!canEdit&&canWork?`<div class="ps-ro">👁 View only: this page belongs to <b>${e(ownerName(p))}</b>. Ask an admin to assign it to you.</div>`:'';
+  return sel||ro?`<div class="ps-own">${ro}${sel}</div>`:'';}
+function psTop(p){return`<button type="button" class="nt-link" data-pgback>← All pages</button><div class="ps-title"><h1>${e(p.name||p.input.name||'New page')}</h1>${chip(p)}</div><span style="flex:1"></span>${ownBar(p)}
   <a class="nt-second ps-open" href="/p/${e(p.slug)}" target="_blank" rel="noopener">Open page ↗</a><button type="button" class="nt-link ps-classic" data-psclassic>Classic view</button>`;}
 function psRail(p){const s=psStep(p),n=PS_BUILD.filter(b=>psDone(p,b[0])).length,t=p.test||{};
   const it=(k,l,sub,i,done,badge)=>`<button type="button" class="ps-st${s===k?' on':''}${done?' done':''}" data-ps="${k}"${s===k?' aria-current="step"':''}><span class="ps-n">${done?'':i}</span><span class="ps-l">${l}<small>${sub}</small></span>${badge||''}</button>`;
@@ -2842,7 +2881,7 @@ write:p=>{if(p.status==='building')return`<section class="card ps-card">${psHead
   <div class="nt-row"><a class="nt-second ps-open" href="/p/${e(p.slug)}" target="_blank" rel="noopener">Read the full page ↗</a></div>
   ${canEdit?`<label class="nt-f" style="margin-top:16px">Request changes <span class="nt-hint">Claude updates the page in about 7 minutes</span><textarea id="pgChanges" rows="3" placeholder="e.g. Shorter opening, mention forgetting names, use the second uploaded photo"></textarea></label>
   <div class="nt-row"><button type="button" class="nt-primary" data-pgact="changes">Send changes</button></div>
-  <details class="pg-sum ps-danger"><summary>More options</summary><div class="nt-row"><button type="button" class="nt-second" data-pgact="retry">Rebuild from scratch</button><button type="button" class="nt-link nt-del" data-pgact="delete">Delete page</button></div></details>`:''}${psFoot('write')}</section>${notesHtml(p)}`;},
+  <details class="pg-sum ps-danger"><summary>More options</summary><div class="nt-row"><button type="button" class="nt-second" data-pgact="retry">Rebuild from scratch</button>${isAdm?'<button type="button" class="nt-link nt-del" data-pgact="delete">Delete page</button>':''}</div></details>`:''}${psFoot('write')}</section>${notesHtml(p)}`;},
 photo:p=>`<section class="card ps-card ps-slim">${psHead('photo','Pick the top photo','The first thing people see. Click <b>Use this</b> to put a photo on the page, or describe what you want and make more.')}</section>${p.has_content?heroHtml(p):'<section class="card ps-card"><p class="nt-hint" style="margin:0">Photos can be made once the page is written.</p></section>'}<section class="card ps-card ps-slim">${psFoot('photo')}</section>`,
 link:p=>{let host='';try{host=p.buy_url?new URL(p.buy_url).hostname:'';}catch(err){}const cb=/clickbank\.net$/.test(host),net=(p.input||{}).network;
   return`<section class="card ps-card">${psHead('link','Where the buy buttons go','Every sale has to be credited to you. Paste your affiliate link and all buy buttons use it, on version A and B. Ad and A/B tracking are added automatically.')}
@@ -2963,10 +3002,11 @@ function nfShow(n){const f=g('pgForm');if(!f)return;if(n>1&&!f.elements.url.repo
   g('nfRail').innerHTML=`<div class="ps-rh">New page</div>`+NF.map((x,i)=>`<button type="button" class="ps-st${i+1===n?' on':''}${i+1<n?' done':''}" data-nfgo="${i+1}"><span class="ps-n">${i+1<n?'':i+1}</span><span class="ps-l">${x[0]}<small>${x[1]}</small></span></button>`).join('')
     +`<div class="ps-rh">Then, in the studio</div>`+PS_BUILD.slice(3).map((b,i)=>`<div class="ps-st ps-later"><span class="ps-n">${i+4}</span><span class="ps-l">${b[1]}<small>${b[2]}</small></span></div>`).join('');}
 
-function render(){if(mode==='list'){g('pgList').hidden=false;g('pgDetail').hidden=true;renderList();return;}
+function render(){canEdit=canWork;if(mode==='list'){g('pgList').hidden=false;g('pgDetail').hidden=true;renderList();return;}
   g('pgList').hidden=true;g('pgDetail').hidden=false;
   if(mode==='new'){g('pgDetail').innerHTML=formHtml();thumbs();setAud(0);nfShow(nfStep=1);if(pre){const f=g('pgForm'),set=(n,v)=>{if(f.elements[n]&&v)f.elements[n].value=v;};set('url',pre.url);set('name',pre.name);set('network',pre.network);set('buy',(pre.buy||[]).join('\n'));set('notes',pre.notes);if(pre.buy&&pre.buy.length)f.querySelector('.pg-sum').open=true;f.dataset.scout=pre.scout||'';pre=null;toast('Filled in from Offer Scout. Pick the audience, then build.');}return;}
   const p=list.find(x=>x.id===openId);if(!p){mode='list';render();return;}
+  canEdit=pageOwn(p);
   if(!classic){psRender(p);return;}
   const keep=g('pgChanges')&&g('pgChanges').value;const hadFrame=document.querySelector('#pgDetail iframe');
   const hsig=JSON.stringify(p.hero_job||'')+(p.hero_options||[]).map(x=>x.id).join(',')+heroSel.join(',')+heroLike;
@@ -2974,7 +3014,7 @@ function render(){if(mode==='list'){g('pgList').hidden=false;g('pgDetail').hidde
   const box=g('heroBox');
   if(hadFrame&&box&&g('pgDetail').dataset.sig===sig){if(box.dataset.sig!==hsig){const f=document.activeElement&&document.activeElement.id==='heroBrief';box.innerHTML=heroInner(p);box.dataset.sig=hsig;if(f&&g('heroBrief'))g('heroBrief').focus();}return;}
   g('pgDetail').dataset.sig=sig;g('pgDetail').innerHTML=detailHtml(p);if(g('heroBox'))g('heroBox').dataset.sig=hsig;if(keep&&g('pgChanges'))g('pgChanges').value=keep;}
-async function load(){try{const j=await api('/api/pages');list=j.pages||[];ready=j.ready||ready;}catch(err){g('pgSetup').hidden=false;g('pgSetup').textContent='Pages could not load: '+err.message;}}
+async function load(){try{const j=await api('/api/pages');list=j.pages||[];ready=j.ready||ready;team=j.team||team;}catch(err){g('pgSetup').hidden=false;g('pgSetup').textContent='Pages could not load: '+err.message;}}
 async function refreshOpen(){if(mode!=='detail'||!openId)return;try{const j=await api('/api/pages/'+openId+'/status',{});const i=list.findIndex(x=>x.id===openId);if(i>=0)list[i]=j.page;else list.unshift(j.page);}catch(err){}}
 async function tick(){if(typeof activeTab==='undefined'||activeTab!=='pages')return;if(mode==='detail')await refreshOpen();else if(mode==='list')await load();if(mode!=='new')render();}
 function heroBusyOpen(){const p=mode==='detail'&&list.find(x=>x.id===openId);return!!(p&&p.hero_job&&p.hero_job.state==='building');}
@@ -3016,7 +3056,7 @@ window.addEventListener('resize',()=>{const p=mode==='detail'&&!classic&&list.fi
 let pre=null;window.pgPrefill=x=>{pre=x;mode='new';ups=[];};
 window.pgShow=async()=>{await load();render();startTimer();};
 window.psSteps=()=>{const p=mode==='detail'&&!classic&&list.find(x=>x.id===openId);if(!p)return null;const cur=psStep(p),t=p.test||{};return{id:p.id,build:PS_BUILD.map(b=>({k:b[0],l:b[1],done:psDone(p,b[0]),on:cur===b[0]})),grow:[{k:'test',l:'Split test',on:cur==='test',live:t.state==='running',ready:t.state==='ready'},{k:'results',l:'Results',on:cur==='results'}]};};window.psGoExt=k=>psGo(k);window.pgList=()=>list;window.pgOpen=async id=>{if(!list.length)await load();openId=id;mode='detail';g('pgDetail').dataset.sig='';render();refreshOpen().then(render);window.scrollTo(0,0);if(window.navPagesSync)window.navPagesSync();};window.pgCurrent=()=>mode==='detail'?openId:null;
-window.pgInit=()=>{canEdit=['owner','editor'].includes(me().role)||!window.NUTRA_HOSTED;
+window.pgInit=()=>{canWork=['owner','admin','buyer'].includes(me().role)||!window.NUTRA_HOSTED;isAdm=['owner','admin'].includes(me().role)||!window.NUTRA_HOSTED;canEdit=canWork;
   g('pagesView').addEventListener('click',ev=>{const nfg=ev.target.closest('[data-nfgo]');if(nfg){nfShow(+nfg.dataset.nfgo);return;}if(ev.target.closest('[data-ps],[data-pspv],[data-psclassic],[data-psstudio],[data-psaudp],[data-psaud],[data-pstw],[data-pstp],[data-psstage],[data-psmake],[data-psoffer]')){psClick(ev);return;}const db_=ev.target.closest('[data-dom]');if(db_){dom(db_);return;}const bl=ev.target.closest('[data-buylink]');if(bl){(async()=>{const p=list.find(x=>x.id===openId);bl.disabled=true;try{const j=await api('/api/pages/'+p.id+'/buy_link',{url:(g('buyLink')||{}).value||''});Object.assign(p,j.page);toast('Done: '+j.changed+' buy link(s) now go to your tracking link');g('pgDetail').dataset.sig='';render();}catch(err){toast(err.message);bl.disabled=false;}})();return;}const di=ev.target.closest('[data-domidea]');if(di){domIdea();return;}const du=ev.target.closest('[data-domuse]');if(du){const i=g('domInput');if(i){i.value=du.dataset.domuse;i.focus();i.scrollIntoView({block:'center'});}toast('Press Save after you have bought the domain');return;}const hl=ev.target.closest('[data-herolike]');if(hl){heroBriefDraft=(g('heroBrief')||{}).value??null;heroLike=hl.dataset.herolike;g('pgDetail').dataset.sig='';render();if(heroLike){const b=g('heroBrief');b&&b.scrollIntoView({block:'center'});toast('Style picked: add your idea (optional), then Make 5 or 10');}return;}const hb=ev.target.closest('[data-hero]');if(hb){hero(hb);return;}const abb=ev.target.closest('[data-ab]');if(abb){ab(abb);return;}const au=ev.target.closest('[data-aud]');if(au){setAud(+au.dataset.aud);return;}
     const c=ev.target.closest('[data-pg]'),b=ev.target.closest('[data-pgback]'),a=ev.target.closest('[data-pgact]'),vw=ev.target.closest('[data-view]'),un=ev.target.closest('[data-unpg]'),cp=ev.target.closest('[data-copy]');
     if(c){openId=c.dataset.pg;mode='detail';g('pgDetail').dataset.sig='';render();refreshOpen().then(render);window.scrollTo(0,0);}
@@ -3024,7 +3064,9 @@ window.pgInit=()=>{canEdit=['owner','editor'].includes(me().role)||!window.NUTRA
     else if(un){ups.splice(+un.dataset.unpg,1);thumbs();}
     else if(cp){try{navigator.clipboard.writeText(cp.dataset.copy).then(()=>toast('Copied'),()=>{});}catch(err){}}
     const dm=ev.target.closest('[data-dismiss]');if(dm){const p=list.find(x=>x.id===openId);api('/api/pages/'+openId+'/dismiss',{index:+dm.dataset.dismiss}).then(j=>{Object.assign(p,j.page);g('pgDetail').dataset.sig='';render();}).catch(err=>toast(err.message));}});
-  g('pagesView').addEventListener('change',ev=>{if(ev.target.id==='pgFiles'){upload(ev.target.files);ev.target.value='';}
+  g('pagesView').addEventListener('change',async ev=>{if(ev.target.matches('[data-pgassign]')){const p=list.find(x=>x.id===openId);if(!p)return;
+      try{const j=await api('/api/pages/'+p.id+'/assign',{email:ev.target.value});Object.assign(p,j.page);toast('Assigned to '+ownerName(p));g('pgDetail').dataset.sig='';const sh=g('psShell');if(sh)sh.dataset.id='';render();}catch(err){toast(err.message);}return;}
+    if(ev.target.id==='pgFiles'){upload(ev.target.files);ev.target.value='';}
     if(ev.target.dataset&&ev.target.dataset.herosel){const id=ev.target.dataset.herosel;heroSel=ev.target.checked?[...heroSel.filter(x=>x!==id),id].slice(-2):heroSel.filter(x=>x!==id);g('pgDetail').dataset.sig='';render();return;}
     if(ev.target.id==='abPhoto'||ev.target.name==='abFocus'){const on=(g('abPhoto')||{}).checked||((document.querySelector('input[name=abFocus]:checked')||{}).value==='photo');if(g('abPhotoNote'))g('abPhotoNote').hidden=!on;if(g('abPhoto')&&ev.target.name==='abFocus'&&ev.target.value==='photo')g('abPhoto').checked=true;}
     if(ev.target.id==='abAutoRun'){const p=list.find(x=>x.id===openId);api('/api/pages/'+openId+'/abtest',{op:'auto',auto:ev.target.checked}).then(j=>{Object.assign(p,j.page);toast(ev.target.checked?'Auto-pick on':'Auto-pick off');}).catch(err=>toast(err.message));}});
@@ -3047,7 +3089,7 @@ window.navPagesSync=async function(){const box=g('navPages');if(!box||!window.NU
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-navstep]');if(b&&window.psGoExt)window.psGoExt(b.dataset.navstep);});
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-navpg]');if(!b)return;if(typeof switchTab==='function')switchTab('pages');setTimeout(()=>window.pgOpen&&window.pgOpen(b.dataset.navpg),0);});
 function user(){const u=window.NUTRA_ME,b=g('sbUser');if(!u||!b||!u.email)return;const n=(u.name||u.email.split('@')[0]);b.hidden=false;
-  b.innerHTML=`<span class="av">${e(n.slice(0,2).toUpperCase())}</span><div style="min-width:0"><b style="font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis">${e(n)}</b><small>${e(u.role||'')} · <a href="/logout">Sign out</a></small></div>`;}
+  b.innerHTML=`<span class="av">${e(n.slice(0,2).toUpperCase())}</span><div style="min-width:0"><b style="font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis">${e(n)}</b><small>${e(u.roleLabel||u.role||'')} · <a href="/logout">Sign out</a></small></div>`;}
 let A=null,busy=false,modal=false,draft={};
 async function api(body){const r=await fetch('/api/accounts'+(body?'':'?fresh='+(A?0:0)),body?{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(body)}:{credentials:'same-origin'});
   const j=await r.json().catch(()=>({ok:false,error:'Server error'}));if(!r.ok||j.ok===false)throw new Error(j.error||('Error '+r.status));return j;}
@@ -3056,12 +3098,12 @@ function render(){const root=g('acRoot');if(!root)return;
   if(!A){root.innerHTML=`<div class="ph"><div><div class="ph-title">Ad accounts</div><div class="ph-sub">Loading…</div></div></div>`;return;}
   const accs=A.accounts||[],byConn=c=>accs.filter(a=>a.conn===c);
   root.innerHTML=`<div class="ph"><div><div class="ph-title">Ad accounts</div><div class="ph-sub">Connect each Facebook Business Manager once, then pick which ad account runs which offer. Spend, clicks and CTR are pulled every hour.</div></div>
-    <div class="ph-actions"><button type="button" class="nt-second" data-ac="refresh">${busy?'Checking…':'Check again'}</button><button type="button" class="nt-primary" data-ac="add">+ Connect Facebook</button></div></div>
+    <div class="ph-actions">${A.can_manage===false?'<span class="nt-hint">View only: an admin connects and links ad accounts.</span>':`<button type="button" class="nt-second" data-ac="refresh">${busy?'Checking…':'Check again'}</button><button type="button" class="nt-primary" data-ac="add">+ Connect Facebook</button>`}</div></div>
   <div style="display:flex;flex-direction:column;gap:12px">${A.connections.map(c=>`<div class="card ac-conn"><span class="ac-fb">f</span><div class="i"><b>${e(c.name)}</b><small>${c.count} ad account${c.count===1?'':'s'}${c.builtin?' · the token set in Vercel':c.added_at?' · added '+new Date(c.added_at).toLocaleDateString([], {month:'short',day:'numeric'}):''}${c.error?' · '+e(c.error):''}</small></div>
-    <span class="ac-ok ${c.ok?'':'ac-bad'}">${c.ok?'✓ Connected':'Needs attention'}</span>${c.builtin?'':`<button type="button" class="nt-link nt-del" data-ac="remove" data-id="${e(c.id)}">Remove</button>`}</div>`).join('')}</div>
+    <span class="ac-ok ${c.ok?'':'ac-bad'}">${c.ok?'✓ Connected':'Needs attention'}</span>${c.builtin||A.can_manage===false?'':`<button type="button" class="nt-link nt-del" data-ac="remove" data-id="${e(c.id)}">Remove</button>`}</div>`).join('')}</div>
   <h2 style="margin:26px 0 4px;font-size:22px;font-weight:500;letter-spacing:-.02em">Which account runs which offer?</h2><p class="nt-hint" style="margin:0 0 12px">One offer, one ad account. The hourly sync pulls that account's numbers into Home and the pause rules.</p>
   <div style="display:flex;flex-direction:column;gap:10px">${(A.offers||[]).map(o=>`<div class="card ac-map"><div><b>${e(o.name)}</b><small>${e(o.offer||'')} · ${e(o.network||'')}</small></div><span class="ac-arrow">→</span>
-    <select data-acmap="${e(o.key)}"><option value="">No ad account</option>${accs.map(a=>`<option value="${e(a.id)}"${String(o.ad_account_id||'')===a.id?' selected':''}>${e(accLabel(a))}</option>`).join('')}${o.ad_account_id&&!accs.some(a=>a.id===String(o.ad_account_id))?`<option value="${e(o.ad_account_id)}" selected>${e(o.ad_account_id)} (not found in your connections)</option>`:''}</select></div>`).join('')||'<div class="card ac-map"><span class="nt-hint">No active offers yet. Pages get an offer in their "Ad account" step.</span></div>'}</div>
+    <select data-acmap="${e(o.key)}"${A.can_manage===false?' disabled':''}><option value="">No ad account</option>${accs.map(a=>`<option value="${e(a.id)}"${String(o.ad_account_id||'')===a.id?' selected':''}>${e(accLabel(a))}</option>`).join('')}${o.ad_account_id&&!accs.some(a=>a.id===String(o.ad_account_id))?`<option value="${e(o.ad_account_id)}" selected>${e(o.ad_account_id)} (not found in your connections)</option>`:''}</select></div>`).join('')||'<div class="card ac-map"><span class="nt-hint">No active offers yet. Pages get an offer in their "Ad account" step.</span></div>'}</div>
   <details class="pg-sum" style="margin-top:18px"><summary>All ad accounts we can see (${accs.length})</summary><div style="overflow-x:auto"><table class="ac-list"><thead><tr><th>Account</th><th>ID</th><th>Business</th><th>Status</th><th>Connection</th></tr></thead><tbody>
     ${accs.map(a=>`<tr><td>${e(a.name)}</td><td>${e(a.id)}</td><td>${e(a.business||'—')}</td><td>${e(a.status||'')}</td><td>${e((A.connections.find(c=>c.id===a.conn)||{}).name||a.conn)}</td></tr>`).join('')}</tbody></table></div></details>
   ${modal?`<div class="ac-modal" data-acclose="1"><div class="card"><div class="ps-eye">Connect Facebook</div><h2 class="ps-h">Add a Business Manager</h2>
@@ -3117,7 +3159,7 @@ function render(){const r=g('upRoot');if(!r)return;if(!U){r.innerHTML='<div clas
   ${U.updates.length?U.updates.map(u=>{const h=u.date!==last?`<div class="up-day">${e(day(u.date))}</div>`:'';last=u.date;
     return h+`<div class="card up-item${nu.has(u.id)?' unseen':''}"><span class="up-tag ${e(u.tag||'note')}">${e(L(...(TAG[u.tag]||TAG.note)))}</span>
       <div class="tx"><b>${e(T(u))}</b>${nu.has(u.id)?`<span class="up-new">${L('NEW','НОВОЕ')}</span>`:''}${D(u)?`<p>${e(D(u))}</p>`:''}${u.by?`<small>${L('Posted by','Добавил')} ${e(u.by)}</small>`:''}</div>
-      <div class="up-acts">${u.go?`<button type="button" class="gd-show" data-upgo="${e(u.id)}">${L('Open →','Открыть →')}</button>`:''}${u.custom&&U.can_post?`<button type="button" class="nt-link" data-updel="${e(u.id)}">${L('Delete','Удалить')}</button>`:''}</div></div>`;}).join('')
+      <div class="up-acts">${u.go?`<button type="button" class="gd-show" data-upgo="${e(u.id)}">${L('Open →','Открыть →')}</button>`:''}${u.custom&&U.can_delete?`<button type="button" class="nt-link" data-updel="${e(u.id)}">${L('Delete','Удалить')}</button>`:''}</div></div>`;}).join('')
     :`<div class="card" style="padding:22px">${L('No updates yet.','Пока нет обновлений.')}</div>`}`;}
 async function markSeen(){if(!U)return;const ids=U.updates.map(u=>u.id);if(ids.every(i=>seen.has(i)))return;seen=new Set(ids);dot();try{await api('/api/updates/seen',{ids});}catch(err){}}
 window.upShow=async()=>{render();try{if(!U){const j=await api('/api/updates');U=j;seen=new Set(j.seen||[]);if(!pickedLang)lang=j.lang||'en';}}catch(err){g('upRoot').innerHTML=`<div class="st-note bad">${e(err.message)}</div>`;return;}
@@ -3395,7 +3437,7 @@ window.ntInit=async()=>{
     else if(c){try{navigator.clipboard.writeText(c.dataset.copy).then(()=>toast('Copied'),()=>{});}catch(err){}}});
   g('ntStart').addEventListener('click',()=>showGuide(null));
   const C=window.claude;if(!C||!C.use){g('ntRows').innerHTML='<tr><td colspan="4" class="nt-empty">New Tests works on nutra.palmtreemedia.co.</td></tr>';g('ntStart').disabled=true;return;}
-  try{const u=await C.use('user');if(u){const me=await u.me();canWrite=!!(me&&(me.canEdit||me.isOwner));}
+  try{const u=await C.use('user');if(u){const me=await u.me();canWrite=!!(me&&(me.canWork||me.canEdit||me.isOwner));}
     db=await C.use('db');if(!db)return;g('ntStart').disabled=!canWrite;
     db.collection('tests').onSnapshot(s=>{tests=s.docs.map(d=>({id:d.id,...d.data()}));if(typeof activeTab!=='undefined'&&activeTab==='tests'){if(g('ntGuide').hidden)renderList();else if(!draft&&!editing){const cur=JSON.stringify(tests.find(x=>x.id===openId)||null);if(cur!==lastSig){lastSig=cur;renderGuide();}}}},err=>note('Tests stopped updating. Reload the page.'));
   }catch(err){note('Tests could not load: '+(err.message||err));}};
@@ -3405,7 +3447,7 @@ window.stShow=s=>{if(s)setSub(s);};
 // ── Offer Scout: Claude scores an affiliate offer (offer page, checkout, Gethookd, reviews) before money is spent ──
 (function(){
 const g=id=>document.getElementById(id),e=s=>esc(s==null?'':s);
-let list=[],ready={claude:true,gethookd:true},openId=null,filt='all',help=false,canEdit=false,timer=null,full={},copied=false,busy=false;
+let list=[],ready={claude:true,gethookd:true},openId=null,filt='all',help=false,canEdit=false,scAdm=false,timer=null,full={},copied=false,busy=false;
 let lang=(()=>{try{return localStorage.getItem('nutra_scout_lang')||'en';}catch(err){return'en';}})();
 const me=()=>window.NUTRA_ME||{};
 async function api(path,body){const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(body)}:{credentials:'same-origin'});
@@ -3495,7 +3537,7 @@ function detailHtml(s){const r=s.result||{},m=r.math||{},v=s.verdict,i=s.input||
   const startLbl=v==='pass'?'Start test anyway':'Start test';
   const acts=canEdit?`<div class="sc-acts">${s.page_id?`<button type="button" class="sc-bar out" data-scpage="${e(s.page_id)}">Open its page<span aria-hidden="true">→</span></button>`:`<button type="button" class="sc-bar" data-scstart>${startLbl}<span aria-hidden="true">→</span></button>`}
     <button type="button" class="sc-bar out" data-scgoto="scAm">Recheck<span aria-hidden="true">↻</span></button>
-    <button type="button" class="sc-bar out" data-scact="${s.archived?'restore':'archive'}" data-id="${e(s.id)}">${s.archived?'Restore':'Archive'}<span aria-hidden="true">${s.archived?'↺':'×'}</span></button></div>`:'';
+    ${scAdm?`<button type="button" class="sc-bar out" data-scact="${s.archived?'restore':'archive'}" data-id="${e(s.id)}">${s.archived?'Restore':'Archive'}<span aria-hidden="true">${s.archived?'↺':'×'}</span></button>`:''}</div>`:'';
   const scoring=s.status==='scoring'?`<div class="sc-note">Claude is re-scoring with your answers. This page updates by itself.</div>`:s.status==='failed'?`<div class="sc-note">${e(s.error||'')}</div>`:'';
   const top=`<section class="sc-card" style="padding:22px 24px"><div class="sc-top"><div style="flex:1 1 360px;min-width:0"><h1>${e(r.name||nameOf(s))}</h1>
     <p class="sc-sub" style="margin-top:6px;font-size:13px">${e([host(r.url||i.url),r.network||i.network,r.price,'checked '+day(s.finished_at)].filter(Boolean).join(' · '))}</p>
@@ -3546,7 +3588,7 @@ async function act(btn){const id=btn.dataset.id,a=btn.dataset.scact;
     else{if(j.scout){full[id]=j.scout;const k=list.findIndex(x=>x.id===id);if(k>=0)list[k]=j.scout;}toast(a==='archive'?'Archived':a==='restore'?'Restored':'Stopped');if(a==='archive'&&openId===id)openId=null;}}
   catch(err){toast(err.message);}busy=false;render();}
 window.scShow=async()=>{await load();render();startTimer();};
-window.scInit=()=>{canEdit=['owner','editor'].includes(me().role)||!window.NUTRA_HOSTED;const v=g('scoutView');if(!v)return;
+window.scInit=()=>{canEdit=['owner','admin','buyer'].includes(me().role)||!window.NUTRA_HOSTED;scAdm=['owner','admin'].includes(me().role)||!window.NUTRA_HOSTED;const v=g('scoutView');if(!v)return;
   v.addEventListener('click',ev=>{const t=ev.target;let x;
     if(t.closest('[data-schelp]')){help=!help;render();return;}
     if((x=t.closest('[data-sclang]'))){lang=x.dataset.sclang;try{localStorage.setItem('nutra_scout_lang',lang);}catch(err){}render();return;}

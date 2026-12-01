@@ -66,7 +66,8 @@
       {"id": "rl1", "t": "Meta: pause only", "d": "The dashboard can only pause things in Meta. Launching, budgets and creatives are done in Ads Manager.", "warn": true},
       {"id": "rl2", "t": "Don't touch the links", "d": "Don't change the buy link and never put a direct ClickBank or vendor link in ads, or sales are not credited.", "warn": true},
       {"id": "rl3", "t": "Medical promises", "d": "Words like \"diabetes\", \"treats\" and \"cure\" can't be used in creatives. Risk of rejections and an account ban.", "warn": true},
-      {"id": "rl4", "t": "Questions", "d": "If anything is unclear, ask Vlad. Everyone sees the same dashboard, and changes are saved for all."}
+      {"id": "rl5", "t": "Your access: Media buyer", "d": "You build pages, offer checks and pause rules. You can change only the pages assigned to you and the rules you made. Other pages are view only. Deleting and archiving are done by an admin: use \"Ask an admin to archive\" in a product's ··· menu."},
+      {"id": "rl4", "t": "Questions", "d": "If anything is unclear, ask Vlad. Everyone sees the same numbers; changes are saved for all."}
     ]}
   ]
 }

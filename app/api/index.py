@@ -4,6 +4,7 @@ from http.cookies import SimpleCookie
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+from lib import activity
 from lib import db, auth, postback, sync, pages, images, advertorial, agent, infoad, history, abtest, heroes, notify, domainideas, clickbank, accounts, scout  # noqa: E402
 
 STATIC = os.path.join(ROOT, 'static')
@@ -88,7 +89,7 @@ def dashboard_page(user):
     if snap:
         data = json.dumps(snap['data'], separators=(',', ':'), ensure_ascii=False).replace('</', '<\\/')
         page = re.sub(r'const DATA = \{.*?\};\n', lambda m: 'const DATA = ' + data + ';\n', page, count=1, flags=re.S)
-    me = json.dumps({'id': user['id'], 'email': user['email'], 'name': user['name'], 'role': user['role']}).replace('</', '<\\/')
+    me = json.dumps({'id': user['id'], 'email': user['email'], 'name': user['name'], 'role': user['role'], 'roleLabel': auth.ROLE_LABEL.get(user['role'], user['role'])}).replace('</', '<\\/')
     head = read_static('head.html')
     return head + f'<script>window.NUTRA_HOSTED=true;window.NUTRA_ME={me};</script><script>{read_static("shim.js")}</script>\n' + page + '\n</body></html>'
 
@@ -106,19 +107,30 @@ def base_url(env):
     return ('https://' if SECURE else 'http://') + env.get('HTTP_HOST', '')
 
 
+LOGGED_PAGE_ACTS = {
+    'publish': lambda p: 'Published page' if p.get('published') else 'Unpublished page',
+    'delete': lambda p: 'Deleted page', 'changes': lambda p: 'Asked Claude for changes on', 'redo_images': lambda p: 'Redid images on',
+    'abtest': lambda p: f"A/B test: {str(p.get('op') or 'change')[:20]} on", 'buy_link': lambda p: 'Changed the buy link on',
+    'domain': lambda p: 'Changed the domain on', 'offer': lambda p: 'Linked an ad account to', 'audience': lambda p: 'Changed the audience on',
+    'stop': lambda p: 'Stopped the build of', 'retry': lambda p: 'Retried the build of',
+}
+
+
 def api_pages(env, path, method, p, user):
     if not user or user['role'] == 'agent':
         return jresp({'ok': False, 'error': 'signed out'}, 401)
     if path == '/api/pages' and method == 'GET':
+        team = [{'email': m['email'].lower(), 'name': m.get('name') or m['email'], 'role': auth.role_of(m)} for m in auth.members() if m.get('email')]
         return jresp({'ok': True, 'pages': [pages.public(r) for r in pages.list_pages()],
+                      'team': [t for t in team if t['role'] in ('owner', 'admin', 'buyer')],
                       'ready': {'claude': agent.configured(), 'images': images.configured(), 'higgsfield': images.hf_configured(),
                                 'image_models': (db.kv_data('_system/image_models') or {}).get('ids', [])[:3]}})
     if method != 'POST' or not same_origin(env):
         return jresp({'ok': False}, 405)
-    editor = user['role'] in ('owner', 'editor')
+    editor = auth.can_work(user)
     if path == '/api/pages':
         if not editor:
-            return jresp({'ok': False, 'error': 'View only: ask the owner for Editor access'}, 403)
+            return jresp({'ok': False, 'error': 'View only: ask an admin for Media buyer access'}, 403)
         if not agent.configured():
             return jresp({'ok': False, 'error': 'ANTHROPIC_API_KEY is not set in Vercel yet.'}, 400)
         url = str(p.get('url') or '').strip()
@@ -132,11 +144,12 @@ def api_pages(env, path, method, p, user):
         if re.fullmatch(r'sc_[A-Za-z0-9]{8,20}', sc_id):
             inp['scout_id'] = sc_id
         made = pages.create(inp, user, base_url(env))
+        activity.log(user, f"Started building a page: {inp.get('name') or inp['url'][:80]}", 'page')
         if inp.get('scout_id'):
             scout.setup()
             db.q('update scouts set page_id = %s, updated_at = now() where id = %s', (made['id'], inp['scout_id']))
         return jresp({'ok': True, 'page': pages.public(made)})
-    m = re.fullmatch(r'/api/pages/(pg_[A-Za-z0-9]{8,20})(?:/(status|changes|publish|delete|retry|stop|reopen|redo_images|dismiss|abtest|heroes|domain|domain_check|domain_ideas|buy_link|audience|offer))?', path)
+    m = re.fullmatch(r'/api/pages/(pg_[A-Za-z0-9]{8,20})(?:/(status|changes|publish|delete|retry|stop|reopen|redo_images|dismiss|abtest|heroes|domain|domain_check|domain_ideas|buy_link|audience|offer|assign))?', path)
     if not m:
         return jresp({'ok': False}, 404)
     row = pages.get(m.group(1))
@@ -147,6 +160,21 @@ def api_pages(env, path, method, p, user):
         return jresp({'ok': True, 'page': pages.public(heroes.check(abtest.check_building(pages.check(row))))})
     if not editor:
         return jresp({'ok': False, 'error': 'View only'}, 403)
+    pname = row.get('name') or row.get('slug') or row['id']
+    if act in ('delete', 'assign') and not auth.is_admin(user):
+        return jresp({'ok': False, 'error': 'Only an admin can ' + ('delete pages.' if act == 'delete' else 'assign pages.')}, 403)
+    if not pages.owns(user, row):
+        return jresp({'ok': False, 'error': f"This page belongs to {row.get('assigned_to') or 'an admin'}. Ask an admin to assign it to you."}, 403)
+    if act == 'assign':
+        to = str(p.get('email') or '').strip().lower()
+        mem = auth.find(to)
+        if not mem or auth.role_of(mem) not in ('owner', 'admin', 'buyer'):
+            return jresp({'ok': False, 'error': 'Pick a team member with Admin or Media buyer access.'}, 400)
+        db.q('update pages set assigned_to = %s, updated_at = now() where id = %s', (to, row['id']))
+        activity.log(user, f"Assigned page {pname} to {mem.get('name') or to}", 'page')
+        return jresp({'ok': True, 'page': pages.public(pages.get(row['id']))})
+    if act in LOGGED_PAGE_ACTS:
+        activity.log(user, f"{LOGGED_PAGE_ACTS[act](p)} · {pname}", 'page')
     if act == 'reopen':
         pages.reopen(row)
         return jresp({'ok': True, 'page': pages.public(pages.get(row['id']))})
@@ -325,8 +353,8 @@ def api_scouts(env, path, method, p, user):
         return jresp({'ok': True, 'scout': scout.public(scout.check(row), full=True)})
     if method != 'POST' or not same_origin(env):
         return jresp({'ok': False}, 405)
-    if user['role'] not in ('owner', 'editor'):
-        return jresp({'ok': False, 'error': 'View only: ask the owner for Editor access'}, 403)
+    if not auth.can_work(user):
+        return jresp({'ok': False, 'error': 'View only: ask an admin for Media buyer access'}, 403)
     if path == '/api/scouts':
         if not agent.configured():
             return jresp({'ok': False, 'error': 'ANTHROPIC_API_KEY is not set in Vercel yet.'}, 400)
@@ -343,6 +371,11 @@ def api_scouts(env, path, method, p, user):
     if not row:
         return jresp({'ok': False, 'error': 'Not found'}, 404)
     act = m.group(2)
+    if act in ('archive', 'restore', 'delete') and not auth.is_admin(user):
+        return jresp({'ok': False, 'error': 'Only an admin can archive or delete offer checks.'}, 403)
+    if act in ('archive', 'restore', 'delete'):
+        verb = {'archive': 'Archived', 'restore': 'Restored', 'delete': 'Deleted'}[act]
+        activity.log(user, f"{verb} offer check {row.get('name') or (row.get('input') or {}).get('url', '')[:60]}", 'scout')
     if act == 'recheck':
         if row['status'] == 'scoring':
             return jresp({'ok': False, 'error': 'Claude is still scoring this offer.'}, 409)
@@ -493,7 +526,7 @@ def visible(path, role):
         return False
     if role == 'agent':
         return path.startswith(AGENT_READ)
-    if path.startswith('private/') and role not in ('owner', 'editor'):
+    if path.startswith('private/') and role not in ('owner', 'admin'):
         return False
     return True
 
@@ -510,23 +543,33 @@ def api_db(user, p):
     if op == 'all':
         docs = []
         for r in db.kv_all():
-            if not visible(r['path'], user['role']):
-                continue
+            if not visible(r['path'], user['role']) or not isinstance(r['data'], dict):
+                continue  # list-shaped docs (e.g. updates/custom) are served by their own endpoints
             d = dict(r['data'])
             if r['path'].startswith('team/'):
                 d['hasPassword'] = bool(d.pop('pwHash', None))
-                if user['role'] not in ('owner', 'editor') or d['hasPassword']:
+                d['isOwner'] = str(d.get('email') or '').lower() == auth.owner_email()
+                if not auth.is_admin(user) or d['hasPassword']:
                     d.pop('inviteToken', None)
             docs.append({'path': r['path'], 'data': d, 'version': r['version']})
         return jresp({'ok': True, 'docs': docs})
     if user['role'] == 'agent':
         if not (isinstance(path, str) and path.startswith(AGENT_WRITE)):
             return jresp({'ok': False, 'error': 'The Claude key can only change tests and offers'}, 403)
-    elif user['role'] not in ('owner', 'editor'):
-        return jresp({'ok': False, 'error': 'View only: ask the owner for Editor access', 'code': 'forbidden'}, 403)
+    elif not auth.can_work(user):
+        return jresp({'ok': False, 'error': 'View only: ask an admin for Media buyer access', 'code': 'forbidden'}, 403)
     if not isinstance(path, str) or not PATH_RE.match(path) or not visible(path, user['role']) or path.startswith('snapshot'):
         return jresp({'ok': False, 'error': 'Not allowed'}, 403)
     cur = db.kv_data(path)
+    mine = str((cur or {}).get('createdBy') or '').lower() == user['email'].lower() if cur else True
+    if user['role'] == 'buyer':
+        # Media buyers: add pause rules / New Tests, change or switch off only their own rules, never delete.
+        if not path.startswith(BUYER_WRITE):
+            return jresp({'ok': False, 'error': 'Only an admin can change this.', 'code': 'forbidden'}, 403)
+        if op == 'delete':
+            return jresp({'ok': False, 'error': 'Only an admin can delete. Switch the rule off instead.', 'code': 'forbidden'}, 403)
+        if path.startswith('rules/') and not mine:
+            return jresp({'ok': False, 'error': 'This rule was made by someone else. Only they or an admin can change it.', 'code': 'forbidden'}, 403)
     if path.startswith('team/'):
         target = (cur or {}).get('email', '') if op == 'delete' else str((p.get('data') or {}).get('email') or (cur or {}).get('email') or '')
         if target.lower() == auth.owner_email() and user['role'] != 'owner':
@@ -535,6 +578,8 @@ def api_db(user, p):
             return jresp({'ok': False, 'error': "The owner can't be removed"}, 403)
     if op == 'delete':
         db.kv_delete(path)
+        if path.startswith(LOGGED_KV):
+            activity.log(user, f"Deleted {describe_doc(path, cur)}", path.split('/')[0])
         return jresp({'ok': True})
     data = p.get('data')
     if not isinstance(data, dict):
@@ -546,7 +591,10 @@ def api_db(user, p):
         data = {k: v for k, v in data.items() if not (isinstance(v, dict) and v.get('__delete__'))}
     elif op != 'set':
         return jresp({'ok': False, 'error': 'unknown op'}, 400)
+    if path.startswith('rules/'):  # who made a rule decides who may change it
+        data['createdBy'] = (cur or {}).get('createdBy') or user['email']
     if path.startswith('team/'):
+        data['role'] = auth.stored_role(data.get('role'))
         data.pop('hasPassword', None)
         pw = data.pop('password', None)
         new_link, reset = bool(data.pop('newInvite', False)), bool(data.pop('resetLogin', False))
@@ -572,7 +620,21 @@ def api_db(user, p):
             data['inviteToken'] = secrets.token_urlsafe(24)
             data['inviteAt'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
     db.kv_set(path, data)
+    if path.startswith(LOGGED_KV):
+        activity.log(user, f"{'Added' if cur is None else 'Changed'} {describe_doc(path, data)}", path.split('/')[0])
     return jresp({'ok': True})
+
+
+BUYER_WRITE = ('rules/', 'tests/', 'notes/')
+LOGGED_KV = ('rules/', 'team/', 'offers/', 'networks/', 'config/')
+
+
+def describe_doc(path, d):
+    d = d or {}
+    kind = {'rules': 'pause rule', 'team': 'team member', 'offers': 'offer settings', 'networks': 'network', 'config': 'setting'}.get(path.split('/')[0], 'item')
+    name = d.get('name') or d.get('email') or (f"{d.get('metric', '')} {d.get('threshold', '')}".strip() if kind == 'pause rule' else '') or path.split('/')[1]
+    extra = f" ({auth.ROLE_LABEL.get(auth.stored_role(d.get('role')), '')})" if kind == 'team member' and d.get('role') else ''
+    return f"{kind} {name}{extra}"
 
 
 # ── one-time import from the old setup (owner only) ──
@@ -704,7 +766,7 @@ def route(env):
 
     if path == '/api/cron':
         user = current_user(env)
-        if cron_ok(env, p) or (user and user['role'] in ('owner', 'editor') and method == 'POST' and same_origin(env)):
+        if cron_ok(env, p) or (auth.can_work(user) and method == 'POST' and same_origin(env)):
             return jresp(sync.run())
         # Anyone (e.g. an hourly pinger) may start a sync, but at most once every 25 minutes; nothing is returned but status.
         last = db.kv_data('config/sync') or {}
@@ -853,8 +915,8 @@ def route(env):
     # product images for New Tests: editors upload, anyone with the (unguessable) link can view,
     # because Higgsfield and Lovable need to download them
     if path == '/api/upload':
-        if not user or user['role'] not in ('owner', 'editor', 'agent'):
-            return jresp({'ok': False, 'error': 'Editors only'}, 403)
+        if not user or not (auth.can_work(user) or user['role'] == 'agent'):
+            return jresp({'ok': False, 'error': 'Media buyers and admins only'}, 403)
         if method != 'POST' or not same_origin(env):
             return jresp({'ok': False}, 405)
         mime = (env.get('CONTENT_TYPE') or '').split(';')[0].strip().lower()
@@ -877,12 +939,25 @@ def route(env):
         if not user or user['role'] == 'agent':
             return jresp({'ok': False, 'error': 'signed out'}, 401)
         if method == 'GET':
-            return jresp({'ok': True, 'items': history.items()})
+            return jresp({'ok': True, 'items': history.items(), 'requests': ((db.kv_data('config/archive_requests') or {}).get('items') or []) if auth.is_admin(user) else []})
         if method != 'POST' or not same_origin(env):
             return jresp({'ok': False}, 405)
-        if user['role'] not in ('owner', 'editor'):
-            return jresp({'ok': False, 'error': 'View only: ask the owner for Editor access'}, 403)
+        if not auth.can_work(user):
+            return jresp({'ok': False, 'error': 'View only: ask an admin for access'}, 403)
+        if p.get('op') == 'dismiss_request' and auth.is_admin(user):
+            reqs = [r for r in ((db.kv_data('config/archive_requests') or {}).get('items') or []) if r.get('key') != p.get('key')]
+            db.kv_set('config/archive_requests', {'items': reqs})
+            return jresp({'ok': True})
         key = str(p.get('key') or '')
+        if p.get('op') == 'request' or (p.get('op') == 'archive' and not auth.is_admin(user)):
+            # Media buyers can't archive (it pauses live campaigns): it becomes a request for an admin.
+            reqs = [r for r in ((db.kv_data('config/archive_requests') or {}).get('items') or []) if r.get('key') != key]
+            reqs.insert(0, {'key': key, 'reason': str(p.get('reason') or '')[:300], 'by': user.get('name') or user['email'], 'at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')})
+            db.kv_set('config/archive_requests', {'items': reqs[:50]})
+            activity.log(user, f"Asked to archive {key}" + (f": {str(p.get('reason'))[:120]}" if p.get('reason') else ''), 'history')
+            return jresp({'ok': True, 'requested': True})
+        if not auth.is_admin(user):
+            return jresp({'ok': False, 'error': 'Only an admin can restore products.'}, 403)
         if not re.fullmatch(r'[a-z0-9_-]{1,40}', key):
             return jresp({'ok': False, 'error': 'Unknown product'}, 400)
         if p.get('op') == 'archive':
@@ -891,6 +966,10 @@ def route(env):
             r = history.restore(key, user)
         else:
             return jresp({'ok': False, 'error': 'Unknown action'}, 400)
+        if r.get('ok'):
+            activity.log(user, f"{'Archived' if p.get('op') == 'archive' else 'Restored'} product {key}", 'history')
+            if p.get('op') == 'archive':
+                db.kv_set('config/archive_requests', {'items': [x for x in ((db.kv_data('config/archive_requests') or {}).get('items') or []) if x.get('key') != key]})
         return jresp(r, 200 if r.get('ok') else 400)
 
     # owner: create / replace / remove the access key the Claude scheduled task uses
@@ -918,17 +997,19 @@ def route(env):
     if m_p and method in ('GET', 'HEAD'):
         return serve_page(m_p.group(1), user, env, p)
     if path == '/api/images-check':
-        if not user or user['role'] not in ('owner', 'editor'):
+        if not auth.is_admin(user):
             return jresp({'ok': False}, 403)
         return jresp({'higgsfield': images.hf_check(), 'openai': bool(os.environ.get('OPENAI_API_KEY'))})
     if path == '/api/accounts':
-        if not user or user['role'] not in ('owner', 'editor'):
-            return jresp({'ok': False, 'error': 'Editors only'}, 403)
+        if not auth.can_work(user):
+            return jresp({'ok': False, 'error': 'Media buyers and admins only'}, 403)
         accounts.setup()
         if method == 'GET':
-            return jresp(accounts.view(fresh=p.get('fresh') == '1'))
+            return jresp({**accounts.view(fresh=p.get('fresh') == '1' and auth.is_admin(user)), 'can_manage': auth.is_admin(user)})
         if not same_origin(env):
             return jresp({'ok': False}, 403)
+        if not auth.is_admin(user):
+            return jresp({'ok': False, 'error': 'Only an admin can connect or change ad accounts.'}, 403)
         op = str(p.get('op') or '')
         if op == 'connect':
             r = accounts.connect(p.get('name'), p.get('token'), user)
@@ -942,7 +1023,14 @@ def route(env):
             r = {'ok': False, 'error': 'unknown op'}
         if not r.get('ok'):
             return jresp(r, 400)
-        return jresp({**accounts.view(), 'result': r})
+        if op in ('connect', 'remove', 'map'):
+            activity.log(user, {'connect': f"Connected Facebook: {str(p.get('name') or '')[:60]}", 'remove': 'Removed a Facebook connection',
+                                'map': f"Linked offer {p.get('key')} to ad account {p.get('acct') or '(none)'}"}[op], 'accounts')
+        return jresp({**accounts.view(), 'result': r, 'can_manage': True})
+    if path == '/api/activity':
+        if not auth.is_admin(user):
+            return jresp({'ok': False}, 403)
+        return jresp({'ok': True, 'items': activity.recent(300)})
     if path in ('/api/updates', '/api/updates/seen', '/api/updates/post'):
         # "What's new": entries from guide/updates.json (pushed with the code) + ones the team posts (kv updates/custom).
         if not user:
@@ -957,8 +1045,10 @@ def route(env):
             db.kv_set(seen_key, {'ids': ids, 'at': datetime.datetime.now(datetime.timezone.utc).isoformat()})
             return jresp({'ok': True})
         if path == '/api/updates/post':
-            if user['role'] not in ('owner', 'editor') or method != 'POST':
+            if not auth.can_work(user) or method != 'POST':
                 return jresp({'ok': False}, 403)
+            if p.get('op') == 'delete' and not auth.is_admin(user):
+                return jresp({'ok': False, 'error': 'Only an admin can delete updates.'}, 403)
             if p.get('op') == 'delete':
                 custom = [u for u in custom if u.get('id') != p.get('id')]
             else:
@@ -981,7 +1071,7 @@ def route(env):
         else:
             seen = rec.get('ids') or []
         guide = [str(x).lower() for x in ((db.kv_data('config/guide') or {}).get('emails') or ['propaganda.tae@gmail.com'])]
-        return jresp({'ok': True, 'updates': allu, 'seen': seen, 'lang': 'ru' if email in guide else 'en', 'can_post': user['role'] in ('owner', 'editor')})
+        return jresp({'ok': True, 'updates': allu, 'seen': seen, 'lang': 'ru' if email in guide else 'en', 'can_post': auth.can_work(user), 'can_delete': auth.is_admin(user)})
     if path in ('/api/guide', '/api/guide/progress'):
         # The how-to guide (Гайд / Guide).
         if not user:
@@ -1005,7 +1095,7 @@ def route(env):
             return jresp({'ok': False, 'error': 'guide missing: ' + str(e)[:80]}, 500)
         return jresp({'ok': True, 'show': True, 'lang': lang, 'preview': False, 'guide': content, 'done': (db.kv_data(key) or {}).get('done') or []})
     if path == '/api/network-check':
-        if not user or user['role'] not in ('owner', 'editor'):
+        if not auth.is_admin(user):
             return jresp({'ok': False}, 403)
         net = str(p.get('network') or 'clickbank')[:30]
         rows = db.q("""select to_char(received_at at time zone 'UTC','YYYY-MM-DD HH24:MI:SS') as at, event, transaction_type as type,
