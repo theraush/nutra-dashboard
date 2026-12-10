@@ -2,6 +2,18 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-10-pixel",
+   "date": "2026-12-10",
+   "tag": "new",
+   "t": "Facebook Pixel on every page",
+   "d": "Open the page → Ad account step → Facebook Pixel → paste the Pixel ID → Save pixel. The live page then sends PageView and ViewContent on load and InitiateCheckout on the first buy-button click. Your own visits while signed in are not sent.",
+   "ru_t": "Facebook Pixel на каждой странице",
+   "ru_d": "Открой страницу → шаг «Ad account» → Facebook Pixel → вставь Pixel ID → Save pixel. Живая страница отправляет PageView и ViewContent при загрузке и InitiateCheckout при первом клике на кнопку «купить». Твои визиты, когда ты вошёл в дашборд, не отправляются.",
+   "go": {
+    "tab": "pages"
+   }
+  },
+  {
    "id": "u-2026-12-10-setnet",
    "date": "2026-12-10",
    "tag": "new",

@@ -112,7 +112,7 @@ LOGGED_PAGE_ACTS = {
     'delete': lambda p: 'Deleted page', 'changes': lambda p: 'Asked Claude for changes on', 'redo_images': lambda p: 'Redid images on',
     'abtest': lambda p: f"A/B test: {str(p.get('op') or 'change')[:20]} on", 'buy_link': lambda p: 'Changed the buy link on',
     'domain': lambda p: 'Changed the domain on', 'offer': lambda p: 'Linked an ad account to', 'audience': lambda p: 'Changed the audience on',
-    'stop': lambda p: 'Stopped the build of', 'network': lambda p: f"Set the network to {str(p.get('network') or '')[:20]} on", 'retry': lambda p: 'Retried the build of',
+    'stop': lambda p: 'Stopped the build of', 'pixel': lambda p: (f"Set Facebook Pixel {re.sub(r'[^0-9]', '', str(p.get('pixel_id') or ''))} on" if re.sub(r'[^0-9]', '', str(p.get('pixel_id') or '')) else 'Removed the Facebook Pixel from'), 'network': lambda p: f"Set the network to {str(p.get('network') or '')[:20]} on", 'retry': lambda p: 'Retried the build of',
 }
 
 
@@ -149,7 +149,7 @@ def api_pages(env, path, method, p, user):
             scout.setup()
             db.q('update scouts set page_id = %s, updated_at = now() where id = %s', (made['id'], inp['scout_id']))
         return jresp({'ok': True, 'page': pages.public(made)})
-    m = re.fullmatch(r'/api/pages/(pg_[A-Za-z0-9]{8,20})(?:/(status|changes|publish|delete|retry|stop|reopen|redo_images|dismiss|abtest|heroes|domain|domain_check|domain_ideas|buy_link|audience|offer|assign|network))?', path)
+    m = re.fullmatch(r'/api/pages/(pg_[A-Za-z0-9]{8,20})(?:/(status|changes|publish|delete|retry|stop|reopen|redo_images|dismiss|abtest|heroes|domain|domain_check|domain_ideas|buy_link|audience|offer|assign|network|pixel))?', path)
     if not m:
         return jresp({'ok': False}, 404)
     row = pages.get(m.group(1))
@@ -222,6 +222,12 @@ def api_pages(env, path, method, p, user):
         if not r.get('ok'):
             return jresp(r, 400)
         return jresp({'ok': True, 'key': r['key'], 'page': pages.public(pages.get(row['id']))})
+    if act == 'pixel':
+        px = re.sub(r'\D', '', str(p.get('pixel_id') or ''))
+        if px and not 6 <= len(px) <= 20:
+            return jresp({'ok': False, 'error': 'A Pixel ID is a number of about 15-16 digits (Events Manager → your pixel → Settings).'}, 400)
+        db.q('update pages set pixel_id = %s, updated_at = now() where id = %s', (px or None, row['id']))
+        return jresp({'ok': True, 'page': pages.public(pages.get(row['id']))})
     if act == 'network':
         net = str(p.get('network') or '').strip().lower()
         if not re.fullmatch(r'[a-z0-9]{2,20}', net):
@@ -462,7 +468,7 @@ def api_agent(env, path, method, body):
 
 def serve_page(slug, user, env=None, p=None, custom=False):
     pages.setup()
-    row = db.q1('select id, slug, kind, content, published, delivered_at, test from pages where slug = %s', (slug,))
+    row = db.q1('select id, slug, kind, content, published, delivered_at, test, pixel_id from pages where slug = %s', (slug,))
     if not row or not row.get('content'):
         return Resp(404, 'Not found', 'text/plain')
     if not row['published'] and (not user or custom):
@@ -481,6 +487,8 @@ def serve_page(slug, user, env=None, p=None, custom=False):
         html_ = infoad.render(content, row['id'], preview=not row['published'], date=d)
     else:
         html_ = advertorial.render(content, row['id'], preview=not row['published'])
+    if row['published'] and not user:  # the team's own visits don't go to Facebook
+        html_ = pages.with_pixel(html_, row.get('pixel_id'))
     if code and not user:
         html_ = html_.replace('</body>', abtest.AB_JS.replace('__CODE__', json.dumps(code)).replace('__PAGE__', json.dumps(row['id'])) + '</body>', 1)
     return Resp(200, html_, headers=hdrs)

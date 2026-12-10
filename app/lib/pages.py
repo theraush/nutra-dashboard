@@ -16,6 +16,7 @@ alter table pages add column if not exists summary text;
 alter table pages add column if not exists domain text;
 create unique index if not exists pages_domain_uq on pages (domain) where domain is not null;
 alter table pages add column if not exists assigned_to text;
+alter table pages add column if not exists pixel_id text;
 """
 
 # phase -> (label, typical minutes). The dashboard's countdown sums the phases still ahead.
@@ -50,6 +51,22 @@ def setup():
     heroes.setup()
 
 
+PIXEL_JS = """<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init','__PIXEL__');fbq('track','PageView');fbq('track','ViewContent');
+document.addEventListener('click',function(e){var l=e.target.closest&&e.target.closest('a[data-bundle]');if(l&&!window.__fbic){window.__fbic=1;fbq('track','InitiateCheckout');}},true);</script>
+<noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=__PIXEL__&ev=PageView&noscript=1"></noscript>"""
+
+
+def with_pixel(html_, pixel_id):
+    """Meta Pixel on a published page: PageView + ViewContent on load, InitiateCheckout on the first buy-button click."""
+    if not pixel_id or not re.fullmatch(r'\d{6,20}', str(pixel_id)):
+        return html_
+    tag = PIXEL_JS.replace('__PIXEL__', str(pixel_id))
+    return html_.replace('</head>', tag + '</head>', 1) if '</head>' in html_ else tag + html_
+
+
 def owns(user, row):
     """Admins change every page; a media buyer only the pages assigned to them."""
     if not user or not row:
@@ -75,7 +92,7 @@ def public(row, full=False):
     if not row:
         return None
     phases = CHANGE_PHASES if (row.get('revisions') or []) and row['status'] in ('queued', 'building') else INFO_PHASES if row.get('kind') == 'info' else PHASES
-    out = {k: row.get(k) for k in ('id', 'slug', 'kind', 'name', 'status', 'phase', 'error', 'published', 'created_by', 'assigned_to', 'domain')}
+    out = {k: row.get(k) for k in ('id', 'slug', 'kind', 'name', 'status', 'phase', 'error', 'published', 'created_by', 'assigned_to', 'domain', 'pixel_id')}
     out.update({'input': row.get('input') or {}, 'started_at': iso(row.get('started_at')), 'finished_at': iso(row.get('finished_at')),
                 'updated_at': iso(row.get('updated_at')), 'created_at': iso(row.get('created_at')),
                 'phases': [{'id': p, 'label': l, 'minutes': m} for p, l, m in phases], 'revisions': len(row.get('revisions') or []),
