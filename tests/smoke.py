@@ -179,6 +179,21 @@ print(('ok   ' if ok2 else 'FAIL ') + 'agent not found (404) -> rebuilt once and
 if not ok2: FAIL.append('agent 404 rebuild')
 ag.call = real_call
 
+# ---------- show/hide page parts ----------
+st, b = call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/hidden', {'hidden': ['buybox', 'bio', 'nonsense']})
+check('buyer hide page parts', st, b)
+if json.loads(b).get('page', {}).get('hidden') != ['buybox', 'bio']:
+    FAIL.append('hidden ids not filtered'); print('FAIL hidden ids', b[:300])
+db.q("update pages set published = true where id = 'pg_smoketest01'")
+st, b = call(None, 'GET', '/p/smoke-page')
+check('public page with hidden parts', st, b)
+if '<div class="buybox">' in b or '<div class="bio">' in b:
+    FAIL.append('hidden parts still shown'); print('FAIL hidden parts still shown')
+st, b = call('viewer@test.local', 'POST', '/api/pages/pg_smoketest01/hidden', {'hidden': []})
+check('viewer hide -> 403', st, b, ok=(403,))
+st, b = call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/hidden', {'hidden': 'x'})
+check('bad hidden value -> shows all', st, b)
+
 # ---------- Test Plan ----------
 from lib import plan  # noqa: E402
 plan.setup()

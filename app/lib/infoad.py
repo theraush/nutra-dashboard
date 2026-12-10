@@ -544,8 +544,48 @@ def lowest_per_day(o):
     return min(ds) if ds else None
 
 
-def render(c, page_id='', preview=False, date=None):
+FIG_NAME = {'loop': 'Loop drawing', 'before_after': 'Before / after drawing', 'product': 'Product drawing', 'cost': 'Cost chart',
+            'ingredients': 'Ingredients'}
+
+
+def sections(c):
+    """Parts of the page the team can hide (the bundles/offer always stay)."""
+    c = c if isinstance(c, dict) else {}
+    out = []
+    he = c.get('hero') or {}
+    has_clock = bool(he.get('time') or he.get('meter'))
+    if photo_hero(he):
+        out.append({'id': 'hero', 'label': 'Top photo'})
+        if has_clock:
+            out.append({'id': 'clock', 'label': 'Clock drawing (in Change #1)'})
+    elif has_clock:
+        out.append({'id': 'hero', 'label': 'Top clock drawing'})
+    if c.get('intro'):
+        out.append({'id': 'intro', 'label': 'Opening paragraphs'})
+    if (c.get('preview') or {}).get('items') or (c.get('preview') or {}).get('lead'):
+        out.append({'id': 'preview', 'label': 'Quick list at the top'})
+    out.append({'id': 'buybox', 'label': 'Product box'})
+    if c.get('why'):
+        out.append({'id': 'why', 'label': '"Why listen to us"'})
+    for i, ch in enumerate((c.get('changes') or [])[:4]):
+        out.append({'id': f'c{i}', 'label': f'Change #{i + 1}: {plain(ch.get("h2"))[:60]}'})
+        for j, b in enumerate(ch.get('blocks') or []):
+            if b.get('type') == 'figure' and b.get('figure') in FIG_NAME:
+                out.append({'id': f'c{i}f{j}', 'label': f'↳ {FIG_NAME[b["figure"]]} in Change #{i + 1}', 'sub': True})
+    if c.get('easy_way'):
+        out.append({'id': 'easy', 'label': '"The easy way" section'})
+    rv = c.get('reviews') or {}
+    if rv and rv.get('rating') and safe_url(rv.get('source_url')):
+        out.append({'id': 'reviews', 'label': 'Reviews'})
+    if c.get('faq'):
+        out.append({'id': 'faq', 'label': 'Questions (FAQ)'})
+    out += [{'id': 'cta', 'label': 'Last button under the bundles'}, {'id': 'bio', 'label': 'About the editors (end)'}]
+    return out
+
+
+def render(c, page_id='', preview=False, date=None, hidden=None):
     c = c or {}
+    H = set(hidden or [])
     pub, hd, meta, o, pr = (c.get(k) or {} for k in ('publication', 'header', 'meta', 'offer', 'product'))
     days = o.get('return_days')
     try:
@@ -571,10 +611,12 @@ def render(c, page_id='', preview=False, date=None):
     why = c.get('why') or {}
     why_html = (f'<h3>{t(why.get("h3") or "First: why listen to us?")}</h3>' + ''.join(f'<p>{t(p)}</p>' for p in why.get('paras') or [])) if why else ''
     he0 = c.get('hero') or {}
-    moved = ('</div>' + fig_hero(he0) + '<div class="col">') if photo_hero(he0) and (he0.get('time') or he0.get('meter')) else ''
+    moved = ('</div>' + fig_hero(he0) + '<div class="col">') if photo_hero(he0) and (he0.get('time') or he0.get('meter')) and 'clock' not in H else ''
 
     def change_html(i, ch):
-        bl = [block(b, c, days) for b in ch.get('blocks') or []]
+        if f'c{i}' in H:
+            return ''
+        bl = [block(b, c, days) for j, b in enumerate(ch.get('blocks') or []) if f'c{i}f{j}' not in H]
         if i == 0 and moved:
             bl.insert(min(1, len(bl)), moved)
         return f'<h2>{t(ch.get("h2"))}</h2>' + ''.join(bl)
@@ -608,6 +650,14 @@ def render(c, page_id='', preview=False, date=None):
     clock = ('</div>' + fig_hero(he) + '<div class="col">') if (he.get('time') or he.get('meter')) else ''
     photo = photo_hero(he)
     hero_html = ('</div>' + photo + '<div class="col">') if photo else clock
+    if 'hero' in H:
+        hero_html = ''
+    hide = lambda k, v: '' if k in H else v
+    intro, preview_html, buybox, why_html, easy, reviews, faq = (hide(k, v) for k, v in (('intro', intro), ('preview', preview_html), ('buybox', buybox),
+                                                                                         ('why', why_html), ('easy', easy), ('reviews', reviews), ('faq', faq)))
+    cta = hide('cta', f'<a class="cta" href="#bundles">→ Compare the {t(pr.get("name") or "")} bundles</a>{g_line(days)}')
+    bio_txt = c.get('bio') or "We read labels, checkout pages and buyer comments, so you can decide faster. We're editors, not doctors."
+    bio = hide('bio', f'<div class="bio"><span class="av" aria-hidden="true">{a(pname[:1].upper())}</span><div><b>{t(pname)}</b><br>{t(bio_txt)}</div></div>')
     banner = '<div class="preview-banner">Preview · not published yet</div>' if preview else ''
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{a(title)}</title><meta name="description" content="{a(plain(meta.get("description")))}"><meta property="og:title" content="{a(title)}"><meta property="og:type" content="article">
@@ -624,9 +674,9 @@ def render(c, page_id='', preview=False, date=None):
 <div class="byline"><span class="av" aria-hidden="true">{a(pname[:1].upper())}</span><div><b>The editors</b><span>{t(pname)}</span></div>
 <div class="when"><b>{d.strftime("%B")} {d.day}, {d.year}</b><span>{t(hd.get("minutes") or 6)} min read</span></div></div>
 {preview_html}{buybox}{why_html}{changes}{easy}{offer}{reviews}{faq}
-<a class="cta" href="#bundles">→ Compare the {t(pr.get("name") or "")} bundles</a>{g_line(days)}
+{cta}
 <p style="margin-top:34px">{t(c.get("signoff") or "That's it.")}<br><strong>The editors</strong></p>
-<div class="bio"><span class="av" aria-hidden="true">{a(pname[:1].upper())}</span><div><b>{t(pname)}</b><br>{t(c.get("bio") or "We read labels, checkout pages and buyer comments, so you can decide faster. We're editors, not doctors.")}</div></div>
+{bio}
 </div>
 <footer>{t(c.get("footer_disclosure"))}</footer>
 <script>{JS}{TRACK.replace("__PAGE__", json.dumps(str(page_id)))}</script></body></html>'''

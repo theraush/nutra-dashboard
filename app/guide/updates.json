@@ -2,6 +2,15 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-11-hide-parts",
+   "date": "2026-12-11",
+   "tag": "new",
+   "t": "Hide parts of a page",
+   "d": "In a page's Write step: untick any part (top photo or clock, product box, a Change, a drawing, FAQ, reviews…) to remove it from the page. Tick it again to bring it back. The bundles always stay.",
+   "ru_t": "Скрыть части страницы",
+   "ru_d": "На шаге Write: сними галочку с любой части (фото или часы сверху, блок продукта, Change, рисунок, FAQ, отзывы…) — она пропадёт со страницы. Поставь галочку снова — вернётся. Бандлы остаются всегда."
+  },
+  {
    "id": "u-2026-12-10-testplan",
    "date": "2026-12-10",
    "tag": "new",

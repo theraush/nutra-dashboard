@@ -229,7 +229,7 @@ def pick(row, winner, how='manual', res=None):
            'results': {k: v for k, v in (res or {}).items() if k in ('A', 'B', 'metric', 'sure', 'days', 'verdict')}}
     done = (row.get('tests_done') or []) + [rec]
     if winner == 'B':
-        db.q('update pages set content = %s, test = null, tests_done = %s, updated_at = now() where id = %s', (db.J(t['b']), db.J(done), row['id']))
+        db.q("update pages set content = %s, test = null, tests_done = %s, hidden = coalesce((select jsonb_agg(x) from jsonb_array_elements_text(coalesce(hidden, '[]'::jsonb)) x where x !~ '^c[0-9]'), '[]'::jsonb), updated_at = now() where id = %s", (db.J(t['b']), db.J(done), row['id']))
     else:
         db.q('update pages set test = null, tests_done = %s, updated_at = now() where id = %s', (db.J(done), row['id']))
     return {'ok': True, 'winner': winner}

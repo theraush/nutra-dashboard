@@ -111,7 +111,7 @@ LOGGED_PAGE_ACTS = {
     'publish': lambda p: 'Published page' if p.get('published') else 'Unpublished page',
     'delete': lambda p: 'Deleted page', 'changes': lambda p: 'Asked Claude for changes on', 'redo_images': lambda p: 'Redid images on',
     'abtest': lambda p: f"A/B test: {str(p.get('op') or 'change')[:20]} on", 'buy_link': lambda p: 'Changed the buy link on',
-    'domain': lambda p: 'Changed the domain on', 'domain_connect': lambda p: 'Connected the domain in Vercel for', 'offer': lambda p: 'Linked an ad account to', 'audience': lambda p: 'Changed the audience on',
+    'hidden': lambda p: f"Showed/hid parts ({len(p['hidden']) if isinstance(p.get('hidden'), list) else 0} hidden) on", 'domain': lambda p: 'Changed the domain on', 'domain_connect': lambda p: 'Connected the domain in Vercel for', 'offer': lambda p: 'Linked an ad account to', 'audience': lambda p: 'Changed the audience on',
     'stop': lambda p: 'Stopped the build of', 'pixel': lambda p: (f"Set Facebook Pixel {re.sub(r'[^0-9]', '', str(p.get('pixel_id') or ''))} on" if re.sub(r'[^0-9]', '', str(p.get('pixel_id') or '')) else 'Removed the Facebook Pixel from'), 'network': lambda p: f"Set the network to {str(p.get('network') or '')[:20]} on", 'retry': lambda p: 'Retried the build of',
 }
 
@@ -155,7 +155,7 @@ def api_pages(env, path, method, p, user):
             scout.setup()
             db.q('update scouts set page_id = %s, updated_at = now() where id = %s', (made['id'], inp['scout_id']))
         return jresp({'ok': True, 'page': pages.public(made)})
-    m = re.fullmatch(r'/api/pages/(pg_[A-Za-z0-9]{8,20})(?:/(status|changes|publish|delete|retry|stop|reopen|redo_images|dismiss|abtest|heroes|domain|domain_check|domain_connect|domain_ideas|buy_link|audience|offer|assign|network|pixel))?', path)
+    m = re.fullmatch(r'/api/pages/(pg_[A-Za-z0-9]{8,20})(?:/(status|changes|publish|delete|retry|stop|reopen|redo_images|dismiss|abtest|heroes|domain|domain_check|domain_connect|domain_ideas|buy_link|audience|offer|assign|network|pixel|hidden))?', path)
     if not m:
         return jresp({'ok': False}, 404)
     row = pages.get(m.group(1))
@@ -219,6 +219,11 @@ def api_pages(env, path, method, p, user):
         r = pages.set_domain(row, p.get('domain'))
         if not r.get('ok'):
             return jresp(r, 400)
+        return jresp({'ok': True, 'page': pages.public(pages.get(row['id']))})
+    if act == 'hidden':
+        ok_ids = {s_['id'] for s_ in infoad.sections(row.get('content') or {})} if row.get('kind') == 'info' else set()
+        hid = [x for x in (p.get('hidden') or []) if isinstance(x, str) and x in ok_ids] if isinstance(p.get('hidden'), list) else []
+        db.q('update pages set hidden = %s, updated_at = now() where id = %s', (db.J(hid), row['id']))
         return jresp({'ok': True, 'page': pages.public(pages.get(row['id']))})
     if act == 'domain_check':
         r = pages.check_domain(row)
@@ -540,7 +545,7 @@ def api_agent(env, path, method, body):
 
 def serve_page(slug, user, env=None, p=None, custom=False):
     pages.setup()
-    row = db.q1('select id, slug, kind, content, published, delivered_at, test, pixel_id from pages where slug = %s', (slug,))
+    row = db.q1('select id, slug, kind, content, published, delivered_at, test, pixel_id, hidden from pages where slug = %s', (slug,))
     if not row or not row.get('content'):
         return Resp(404, 'Not found', 'text/plain')
     if not row['published'] and (not user or custom):
@@ -556,7 +561,7 @@ def serve_page(slug, user, env=None, p=None, custom=False):
         hdrs.append(('Set-Cookie', f'{cname}={set_v}; Path={"/" if custom else "/p/" + row["slug"]}; Max-Age=7776000; SameSite=Lax' + ('; Secure' if SECURE else '')))
     if row.get('kind') == 'info':
         d = (row.get('delivered_at') or pages.now()).date()
-        html_ = infoad.render(content, row['id'], preview=not row['published'], date=d)
+        html_ = infoad.render(content, row['id'], preview=not row['published'], date=d, hidden=row.get('hidden'))
     else:
         html_ = advertorial.render(content, row['id'], preview=not row['published'])
     if row['published'] and not user:  # the team's own visits don't go to Facebook

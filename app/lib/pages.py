@@ -17,6 +17,7 @@ alter table pages add column if not exists domain text;
 create unique index if not exists pages_domain_uq on pages (domain) where domain is not null;
 alter table pages add column if not exists assigned_to text;
 alter table pages add column if not exists pixel_id text;
+alter table pages add column if not exists hidden jsonb not null default '[]';
 """
 
 # phase -> (label, typical minutes). The dashboard's countdown sums the phases still ahead.
@@ -107,6 +108,8 @@ def public(row, full=False):
     out['buy_url'] = bu[0] if bu else ''
     out['buy_count'] = len(bu)
     out['offer_key'] = row.get('offer_key')
+    out['hidden'] = row.get('hidden') or []
+    out['sections'] = infoad.sections(c) if row.get('kind') == 'info' and isinstance(c, dict) and c else []
     out.update(abtest.public(row))
     out.update(heroes.public(row))
     if full:
@@ -647,6 +650,7 @@ def deliver(row, content, base):
             row = {**row, 'slug': new}
     # stays 'building' (phase checking) until Claude finishes its last check; the dashboard already shows the page
     db.q("""update pages set content = %s, phase = 'checking', error = null, name = coalesce(name, %s), delivered_at = now(),
+            hidden = coalesce((select jsonb_agg(x) from jsonb_array_elements_text(coalesce(hidden, '[]'::jsonb)) x where x !~ '^c[0-9]'), '[]'::jsonb),  -- new copy: drop hidden Changes/drawings (numbers may now point elsewhere)
             updated_at = now() where id = %s""", (db.J(content), name, row['id']))
     sub = str((content.get('offer') or {}).get('billing') or '').lower().startswith('sub')
     if sub:

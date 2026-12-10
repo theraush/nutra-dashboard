@@ -22,6 +22,8 @@ https://nutra-dashboard-taupe.vercel.app). Pushing to `main` deploys automatical
     **Design is LOCKED (Vlad approved v4, Nov 2026): AI photo of someone using the product above the fold (clock drawing
     moves into Change #1; clock is the fallback when there's no photo), product photos in bundle cards.** It's the default page type. Don't change the look,
     colours, fonts or section order without asking him; content/bug fixes are fine.
+    Hide parts: `pages.hidden` (ids from `infoad.sections(content)`: hero, clock, intro, preview, buybox, why, c<i>, c<i>f<j>, easy,
+    reviews, faq, cta, bio), page act `/hidden`, checklist in the Studio Write step. Bundles/offer can't be hidden.
   - `lib/scout.py` — **Offer Scout** tab (sidebar, after Budgets): paste an offer link, Claude (Managed Agents, its own agent in kv
     `_system/scout_agent`) reads the offer + checkout, searches competitor ads in Gethookd and reviews, and POSTs a scorecard to
     `/api/agent/<sc_id>/result` (8 categories → /100; unknown payout caps it at 65; Go 80+ / Conditions 65–79 / Pass). Gethookd is
