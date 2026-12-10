@@ -1134,6 +1134,8 @@ body.noscroll{overflow:hidden;}
 .ps-sec.sub{padding-left:28px;font-size:13px;color:var(--fg2)}
 .ps-sec.off span{color:var(--fg3);text-decoration:line-through}
 .ps-sec input{width:16px;height:16px;flex:none}
+.pg-nudge{background:var(--amber-lt);padding:14px 16px;display:flex;flex-direction:column;gap:6px;margin-bottom:16px;border-radius:10px}
+.pg-nudge span{color:var(--fg2);font-size:13.5px}
 /* ── Test Plan ── */
 .tp-wrap{display:flex;flex-direction:column;gap:16px;max-width:1400px}
 .tp-wrap *{border-radius:0}
@@ -1229,7 +1231,7 @@ body.noscroll{overflow:hidden;}
     </button>
     <button class="nav-pill" id="tab-pages" onclick="switchTab('pages')">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="1.5" width="11" height="13" rx="1.5"/><path d="M5 5h6M5 8h6M5 11h3.5"/></svg>
-      <span>Pages</span>
+      <span>Pages</span><i class="up-dot" id="pgDot" hidden></i>
     </button>
     <div class="nav-sub" id="navPages" hidden></div>
     <button class="nav-pill" id="tab-accounts" onclick="switchTab('accounts')">
@@ -1285,6 +1287,7 @@ body.noscroll{overflow:hidden;}
 <!-- ══ OVERVIEW ══ -->
 <div id="overviewView">
 <div class="page">
+  <div id="ovNudge"></div>
   <div class="ph">
     <div>
       <div class="ph-title">Overview</div>
@@ -1452,6 +1455,7 @@ body.noscroll{overflow:hidden;}
       <button type="button" class="nt-primary" id="pgNew">+ Build a new page</button>
     </div>
     <div class="st-note bad" id="pgSetup" hidden></div>
+    <div id="pgNudge"></div>
     <div class="pg-grid" id="pgRows"></div>
   </div>
   <div id="pgDetail" hidden></div>
@@ -2750,8 +2754,15 @@ function chip(p){const w=(p.notes||[]).filter(n=>noteCat(n)==='fix').length;
   if(p.status==='building'&&p.has_content&&p.phase==='checking')return'<span class="nt-tag nt-claude">FINAL CHECK</span>';
   if(p.status==='building'){const m=left(p);return`<span class="nt-tag nt-claude">BUILDING · ~${m} MIN LEFT</span>`;}
   if(p.status==='failed')return'<span class="nt-tag nt-you">NEEDS ATTENTION</span>';if(p.published&&p.test&&p.test.state==='running')return'<span class="nt-tag nt-done">LIVE · A/B TEST</span>';if(p.published)return'<span class="nt-tag nt-done">LIVE</span>';return'<span class="nt-tag nt-next">READY · NOT PUBLISHED</span>';}
+const needsPhoto=p=>p.kind==='info'&&p.has_content&&p.status!=='building'&&p.status!=='failed'&&!p.hero_image&&!(p.hidden||[]).includes('hero');
+const myPage=p=>isAdm||!window.NUTRA_HOSTED||(p.assigned_to||'').toLowerCase()===(me().email||'').toLowerCase();
+function nudge(){const xs=list.filter(p=>needsPhoto(p)&&myPage(p)),n=xs.length;const dot=g('pgDot');if(dot)dot.hidden=!n;
+  const html=n?`<div class="pg-nudge"><b>📸 ${n===1?'1 of your pages needs':n+' of your pages need'} a top photo</b><span>It can't go live without one.</span><div class="nt-row">${xs.slice(0,4).map(p=>`<button type="button" class="nt-second" data-nudge="${e(p.id)}">${e((p.name||(p.input||{}).name||'Page').replace(/\s*\(.*$/,'').slice(0,40))} →</button>`).join('')}</div></div>`:'';
+  ['pgNudge','ovNudge'].forEach(id=>{const b=g(id);if(b)b.innerHTML=html;});}
+window.pgNudgeGo=async id=>{switchTab('pages');await window.pgOpen(id);setTimeout(()=>window.psGoExt&&window.psGoExt('photo'),50);};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-nudge]');if(b)window.pgNudgeGo(b.dataset.nudge);});
 function cardsHtml(){if(!list.length)return`<div class="pg-empty">No pages yet. Press <b>Build a new page</b> and paste a product link.</div>`;
-  return list.map(p=>`<button type="button" class="pg-card" data-pg="${e(p.id)}"><div class="pg-badges">${chip(p)}${netBadge(p)}</div><h3>${e(p.name||p.input.name||p.input.url)}</h3>
+  return list.map(p=>`<button type="button" class="pg-card" data-pg="${e(p.id)}"><div class="pg-badges">${chip(p)}${netBadge(p)}${needsPhoto(p)?'<span class="nt-tag nt-you">NO PHOTO</span>':''}</div><h3>${e(p.name||p.input.name||p.input.url)}</h3>
   <p class="nt-sub">${p.status==='building'?e(((p.phases||[]).find(x=>x.id===p.phase)||{}).label||'Starting'):p.status==='failed'?e(p.error||'Stopped'):'/p/'+e(p.slug)}</p>
   <p class="nt-sub">${p.kind==='info'?'Info advertorial':'Story advertorial'} · ${e(p.created_by||'')} · ${new Date(p.created_at).toLocaleDateString([], {month:'short',day:'numeric'})}</p></button>`).join('');}
 function renderList(){g('pgRows').innerHTML=cardsHtml();
@@ -2968,7 +2979,7 @@ function heroGate(p){if(!canEdit||p.published||!p.has_content)return'';if((p.her
 function psFoot(k,p){const all=PS_BUILD.map(b=>b[0]),i=all.indexOf(k),prev=all[i-1],next=all[i+1];
   const gt=k==='photo'&&p?heroGate(p):'',lock=!!gt;
   const why=gt==='busy'?'Wait until the photos are done':gt==='none'?'Pick a top photo first (press Use this)':'';
-  return`<div class="ps-foot">${prev?`<button type="button" class="nt-link" data-ps="${prev}">← Back</button>`:''}<span style="flex:1"></span>${lock?`<span class="nt-hint">${why}${gt==='none'?' · <button type="button" class="nt-link" data-psskip>Skip: use the clock drawing</button>':''}</span>`:''}${next?`<button type="button" class="nt-primary" data-ps="${next}"${lock?' disabled':''}>Next: ${PS_BUILD[i+1][1]} →</button>`:k==='publish'?'<button type="button" class="nt-primary" data-ps="test">Next: grow it with a split test →</button>':''}</div>`;}
+  return`<div class="ps-foot">${prev?`<button type="button" class="nt-link" data-ps="${prev}">← Back</button>`:''}<span style="flex:1"></span>${lock?`<span class="nt-hint">${why}${gt==='none'?' · <button type="button" class="nt-link" data-psskip>Skip for now</button>':''}</span>`:''}${next?`<button type="button" class="nt-primary" data-ps="${next}"${lock?' disabled':''}>Next: ${PS_BUILD[i+1][1]} →</button>`:k==='publish'?'<button type="button" class="nt-primary" data-ps="test">Next: grow it with a split test →</button>':''}</div>`;}
 function buildingHtml(p){const ph=p.phases||[],i=Math.max(0,ph.findIndex(x=>x.id===p.phase)),m=left(p),at=new Date(Date.now()+m*60000);
   if(p.has_content&&p.phase==='checking')return`<div class="ps-box"><div class="ps-eye" style="color:var(--accent)">Almost done</div><div class="pg-count">~1 min <small>Claude is doing a final check</small></div><p class="nt-hint" style="margin:0">The page is built. <a href="/p/${e(p.slug)}" target="_blank" rel="noopener">Peek at it ↗</a></p></div>`;
   return`<div class="ps-box"><div class="ps-eye" style="color:var(--accent)">${p.revisions?'Making your changes':'Claude is building your page'}</div><div class="pg-count">~${m} min <small>left · ready around ${at.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</small></div>
@@ -3026,12 +3037,13 @@ publish:p=>{let ready=false;const st=domState[p.id]||{},url=p.domain?'https://'+
   return`<section class="card ps-card">${psHead('publish',p.published?'Your page is live':'Ready to go live?',p.published?'Anyone with the link sees the page. Use the ad link below.':'Check the list, then switch it on.')}
   ${(()=>{const net=(p.input||{}).network,netOk=!!net&&net!=='other',nn=NET_NAME[net]||net||'network',seen=netOk&&postbackNets.includes(net),pbOk=seen||!!pbTick[p.id];
     const req=[[!!p.pixel_id,p.pixel_id?'Facebook Pixel '+p.pixel_id:'Facebook Pixel added','ads'],[netOk,netOk?'Affiliate network: '+nn:'Affiliate network set','link'],[!!p.buy_url,'Buy buttons use your affiliate link','link']];
+    if(p.kind==='info'&&!(p.hidden||[]).includes('hero'))req.push([!!p.hero_image,'Top photo picked','photo']);
     ready=req.every(x=>x[0])&&pbOk;
-    return`<div class="ps-eye" style="margin:0 0 6px">Tracking · required to go live</div>${psCheck(req)}
+    return`<div class="ps-eye" style="margin:0 0 6px">Required to go live</div>${psCheck(req)}
     <ul class="ps-check"><li class="${pbOk?'ok':''}">${seen?`Postback from ${e(nn)} received`:`<label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-pbtick${pbTick[p.id]?' checked':''}${netOk?'':' disabled'} style="margin-top:3px"><span>I set up the ${e(nn)} postback <button type="button" class="nt-link" onclick="switchTab('settings')">Settings → Affiliate networks →</button><br><span class="nt-hint">No ${e(nn)} sale or test has reached the dashboard yet. Send a test if the network has one.</span></span></label>`}</li></ul>
     <div class="ps-eye" style="margin:14px 0 6px">Page</div>`;})()}
-  ${psCheck([[psDone(p,'write'),'Page written','write'],[!!p.hero_image,'Top photo picked','photo'],[!!p.domain,p.domain?'Domain: '+p.domain+(st.connected?' (connected)':''):'Own domain (optional)','domain']])}
-  ${canEdit?`<div class="ps-golive${p.published?' on':''}"><button type="button" class="ps-sw${p.published?' on':''}" data-pgact="${p.published?'unpublish':'publish'}" aria-label="${p.published?'Unpublish':'Publish'}"${p.has_content&&(p.published||ready)?'':' disabled'}></button><div><b>${p.published?'Live':'Not live'}</b><span>${p.published?'Click to take it offline':ready?'Click to publish':'Finish the tracking checklist first'}</span></div></div>`:''}
+  ${psCheck([[psDone(p,'write'),'Page written','write'],[!!p.domain,p.domain?'Domain: '+p.domain+(st.connected?' (connected)':''):'Own domain (optional)','domain']])}
+  ${canEdit?`<div class="ps-golive${p.published?' on':''}"><button type="button" class="ps-sw${p.published?' on':''}" data-pgact="${p.published?'unpublish':'publish'}" aria-label="${p.published?'Unpublish':'Publish'}"${p.has_content&&(p.published||ready)?'':' disabled'}></button><div><b>${p.published?'Live':'Not live'}</b><span>${p.published?'Click to take it offline':ready?'Click to publish':'Finish the checklist first'}</span></div></div>`:''}
   <label class="nt-f" style="margin-top:16px">Your ad link <span class="nt-hint">use it as the ad's website URL</span><div class="pg-link"><code>${e(ad)}</code><button type="button" class="nt-second" data-copy="${e(ad)}">Copy</button></div></label>${psFoot('publish')}</section>`;},
 test:p=>{const t=p.test;
   if(t)return`<section class="card ps-card ps-slim">${psHead('test',t.state==='running'?'A test is running':'Split test',t.state==='running'?'Half your visitors see A, half see B. Watch it in <b>Results</b>.':'')}${t.state==='running'?'<div class="nt-row"><button type="button" class="nt-primary" data-ps="results">See results →</button></div>':''}</section>${abHtml(p)}`;
@@ -3158,8 +3170,8 @@ function render(){canEdit=canWork;if(mode==='list'){g('pgList').hidden=false;g('
   const box=g('heroBox');
   if(hadFrame&&box&&g('pgDetail').dataset.sig===sig){if(box.dataset.sig!==hsig){const f=document.activeElement&&document.activeElement.id==='heroBrief';box.innerHTML=heroInner(p);box.dataset.sig=hsig;if(f&&g('heroBrief'))g('heroBrief').focus();}return;}
   g('pgDetail').dataset.sig=sig;g('pgDetail').innerHTML=detailHtml(p);if(g('heroBox'))g('heroBox').dataset.sig=hsig;if(keep&&g('pgChanges'))g('pgChanges').value=keep;}
-async function load(){try{const j=await api('/api/pages');list=j.pages||[];ready=j.ready||ready;team=j.team||team;postbackNets=j.postback_networks||postbackNets;customNets=j.networks||customNets;}catch(err){g('pgSetup').hidden=false;g('pgSetup').textContent='Pages could not load: '+err.message;}}
-async function refreshOpen(){if(mode!=='detail'||!openId)return;try{const j=await api('/api/pages/'+openId+'/status',{});const i=list.findIndex(x=>x.id===openId);if(i>=0)list[i]=j.page;else list.unshift(j.page);}catch(err){}}
+async function load(){try{const j=await api('/api/pages');list=j.pages||[];ready=j.ready||ready;team=j.team||team;postbackNets=j.postback_networks||postbackNets;customNets=j.networks||customNets;}catch(err){g('pgSetup').hidden=false;g('pgSetup').textContent='Pages could not load: '+err.message;}try{nudge();}catch(err){}}
+async function refreshOpen(){if(mode!=='detail'||!openId)return;try{const j=await api('/api/pages/'+openId+'/status',{});const i=list.findIndex(x=>x.id===openId);if(i>=0)list[i]=j.page;else list.unshift(j.page);nudge();}catch(err){}}
 async function tick(){if(typeof activeTab==='undefined'||activeTab!=='pages')return;if(mode==='detail')await refreshOpen();else if(mode==='list')await load();if(mode!=='new')render();}
 function heroBusyOpen(){const p=mode==='detail'&&list.find(x=>x.id===openId);return!!(p&&p.hero_job&&p.hero_job.state==='building');}
 function startTimer(){clearInterval(timer);let n=0;timer=setInterval(()=>{if(document.hidden)return;n++;if(n%10===0||(heroBusyOpen()&&n%4===0))tick();},1000);}
@@ -3201,7 +3213,7 @@ window.addEventListener('resize',()=>{const p=mode==='detail'&&!classic&&list.fi
 let pre=null;window.pgPrefill=x=>{pre=x;mode='new';ups=[];};
 window.pgShow=async()=>{await load();render();startTimer();};
 window.psSteps=()=>{const p=mode==='detail'&&!classic&&list.find(x=>x.id===openId);if(!p)return null;const cur=psStep(p),t=p.test||{};return{id:p.id,build:PS_BUILD.map(b=>({k:b[0],l:b[1],done:psDone(p,b[0]),on:cur===b[0]})),grow:[{k:'test',l:'Split test',on:cur==='test',live:t.state==='running',ready:t.state==='ready'},{k:'results',l:'Results',on:cur==='results'}]};};window.psGoExt=k=>psGo(k);window.pgList=()=>list;window.pgOpen=async id=>{if(!list.length)await load();openId=id;mode='detail';g('pgDetail').dataset.sig='';render();refreshOpen().then(render);window.scrollTo(0,0);if(window.navPagesSync)window.navPagesSync();};window.pgCurrent=()=>mode==='detail'?openId:null;
-window.pgInit=()=>{canWork=['owner','admin','buyer'].includes(me().role)||!window.NUTRA_HOSTED;isAdm=['owner','admin'].includes(me().role)||!window.NUTRA_HOSTED;canEdit=canWork;
+window.pgInit=()=>{canWork=['owner','admin','buyer'].includes(me().role)||!window.NUTRA_HOSTED;isAdm=['owner','admin'].includes(me().role)||!window.NUTRA_HOSTED;canEdit=canWork;if(window.NUTRA_HOSTED)setTimeout(()=>{if(!list.length)load();},400);
   g('pagesView').addEventListener('click',ev=>{const ncp=ev.target.closest('[data-notecopy]');if(ncp){const p=list.find(x=>x.id===openId);if(p){const txt=noteAsk(p);
       try{navigator.clipboard.writeText(txt).then(()=>{ncp.textContent='Copied ✓ paste it into Telegram';setTimeout(()=>{ncp.textContent='Copy questions for affiliate manager';},2500);},()=>toast('Could not copy'));}catch(err){toast('Could not copy');}}return;}const nfg=ev.target.closest('[data-nfgo]');if(nfg){nfShow(+nfg.dataset.nfgo);return;}if(ev.target.closest('[data-ps],[data-pspv],[data-psclassic],[data-psstudio],[data-psaudp],[data-psaud],[data-pstw],[data-pstp],[data-psstage],[data-psmake],[data-psoffer],[data-psnet],[data-pspixel],[data-pbtick],[data-pssec],[data-psskip]')){psClick(ev);return;}const db_=ev.target.closest('[data-dom]');if(db_){dom(db_);return;}const bl=ev.target.closest('[data-buylink]');if(bl){(async()=>{const p=list.find(x=>x.id===openId);bl.disabled=true;try{const j=await api('/api/pages/'+p.id+'/buy_link',{url:(g('buyLink')||{}).value||''});Object.assign(p,j.page);toast('Done: '+j.changed+' buy link(s) now go to your tracking link');g('pgDetail').dataset.sig='';render();}catch(err){toast(err.message);bl.disabled=false;}})();return;}const di=ev.target.closest('[data-domidea]');if(di){domIdea();return;}const du=ev.target.closest('[data-domuse]');if(du){const i=g('domInput');if(i){i.value=du.dataset.domuse;i.focus();i.scrollIntoView({block:'center'});}toast('Press Save after you have bought the domain');return;}const hl=ev.target.closest('[data-herolike]');if(hl){heroBriefDraft=(g('heroBrief')||{}).value??null;heroLike=hl.dataset.herolike;g('pgDetail').dataset.sig='';render();if(heroLike){const b=g('heroBrief');b&&b.scrollIntoView({block:'center'});toast('Style picked: add your idea (optional), then Make 5 or 10');}return;}const hb=ev.target.closest('[data-hero]');if(hb){hero(hb);return;}const abb=ev.target.closest('[data-ab]');if(abb){ab(abb);return;}const au=ev.target.closest('[data-aud]');if(au){setAud(+au.dataset.aud);return;}
     const c=ev.target.closest('[data-pg]'),b=ev.target.closest('[data-pgback]'),a=ev.target.closest('[data-pgact]'),vw=ev.target.closest('[data-view]'),un=ev.target.closest('[data-unpg]'),cp=ev.target.closest('[data-copy]');

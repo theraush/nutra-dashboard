@@ -2,6 +2,15 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-11-photo-required",
+   "date": "2026-12-11",
+   "tag": "better",
+   "t": "A top photo is now required to go live",
+   "d": "Info pages can't be published without a top photo. If one of your pages has none, you'll see a yellow reminder on Home and Pages, a red dot on Pages and a NO PHOTO tag on the card. Click it to jump straight to the Hero photo step.",
+   "ru_t": "Без главного фото страницу не запустить",
+   "ru_d": "Info-страницу нельзя опубликовать без главного фото. Если у твоей страницы его нет — жёлтое напоминание на Home и Pages, красная точка у Pages и метка NO PHOTO на карточке. Нажми — откроется шаг Hero photo."
+  },
+  {
    "id": "u-2026-12-11-notes-sorted",
    "date": "2026-12-11",
    "tag": "better",

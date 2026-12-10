@@ -186,6 +186,14 @@ check('page status with categorized note', st, b)
 if '"cat": "ask"' not in b and '"cat":"ask"' not in b:
     FAIL.append('note cat missing'); print('FAIL note cat missing')
 
+# ---------- go live needs a top photo ----------
+db.q("update pages set published = false, pixel_id = '1234567890123456' where id = 'pg_smoketest01'")
+st, b = call('owner@test.local', 'POST', '/api/pages/pg_smoketest01/publish', {'published': True, 'postback_ok': True})
+check('publish without top photo -> 400', st, b, ok=(400,))
+if 'top photo' not in b:
+    FAIL.append('photo gate message'); print('FAIL photo gate message', b[:200])
+db.q("update pages set published = true where id = 'pg_smoketest01'")
+
 # ---------- show/hide page parts ----------
 st, b = call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/hidden', {'hidden': ['buybox', 'bio', 'nonsense']})
 check('buyer hide page parts', st, b)
