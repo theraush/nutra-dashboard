@@ -1128,6 +1128,62 @@ body.noscroll{overflow:hidden;}
 .sc-src summary{cursor:pointer;font-weight:700;font-size:14px}.sc-src ul{margin:10px 0 0;padding-left:18px;font-size:13px}.sc-src a{overflow-wrap:anywhere}
 .sc-flex{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 @media (max-width:860px){.sc-head h1{font-size:34px}.sc-hero{padding:24px 18px}.sc-top h1{font-size:24px}.sc-block span{font-size:28px}}
+/* ── Test Plan ── */
+.tp-wrap{display:flex;flex-direction:column;gap:16px;max-width:1400px}
+.tp-wrap *{border-radius:0}
+.tp-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tp-seg{display:inline-flex;border:1px solid var(--border);background:var(--surface)}
+.tp-seg button{border:0;background:none;padding:8px 14px;font:inherit;font-weight:500;color:var(--fg2);cursor:pointer}
+.tp-seg button.on{background:var(--fg);color:var(--surface)}
+.tp-btn{border:1px solid var(--border);background:var(--surface);color:var(--fg);padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.tp-btn.pri{background:var(--fg);color:var(--surface);border-color:var(--fg)}
+.tp-btn:disabled{opacity:.5;cursor:default}
+.tp-btn.del{color:var(--red);border-color:var(--red-lt)}
+.tp-sel{border:1px solid var(--border);background:var(--surface);color:var(--fg);padding:8px 10px;font:inherit}
+.tp-sp{flex:1}
+.tp-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tp-kpi{background:var(--surface);border:1px solid var(--border);padding:14px 16px;min-width:0}
+.tp-kpi b{display:block;font-size:26px;letter-spacing:-.02em}.tp-kpi span{color:var(--fg2);font-size:12.5px}
+.tp-board{display:grid;grid-template-columns:repeat(5,minmax(190px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}
+.tp-col{background:var(--surface2);border:1px solid var(--border);padding:12px;min-width:0;min-height:120px}
+.tp-col.over{outline:2px dashed var(--accent);outline-offset:-4px}
+.tp-col h3{margin:0 0 10px;font-size:12.5px;display:flex;justify-content:space-between;color:var(--fg2);text-transform:uppercase;letter-spacing:.05em}
+.tp-card{background:var(--surface);border:1px solid var(--border);padding:12px;margin-bottom:10px;cursor:pointer;display:block;width:100%;text-align:left;font:inherit;color:inherit}
+.tp-card:hover{border-color:var(--fg3)}.tp-card[draggable=true]{cursor:grab}
+.tp-card .t{font-weight:600;margin-bottom:6px;overflow-wrap:anywhere}
+.tp-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.tp-tag{font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:2px 6px;border:1px solid}
+.tp-tag.net{background:#EEF2FF;color:#3730A3;border-color:#C7D2FE}
+.tp-tag.go{background:#F0FDF4;color:#166534;border-color:#BBF7D0}.tp-tag.conditions{background:#FFFBEB;color:#92400E;border-color:#FDE68A}.tp-tag.pass{background:#FEF2F2;color:#991B1B;border-color:#FECACA}
+.tp-tag.who{background:var(--surface2);color:var(--fg2);border-color:var(--border)}
+.tp-meta{font-size:12.5px;color:var(--fg2)}
+.tp-res{margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:12.5px;display:flex;justify-content:space-between;gap:8px}
+.tp-pos{color:var(--green);font-weight:700}.tp-neg{color:var(--red);font-weight:700}
+.tp-add{border:1px dashed var(--fg3);padding:10px;text-align:center;color:var(--fg2);font-weight:500;cursor:pointer;background:none;width:100%;font:inherit}
+.tp-auto{font-size:11.5px;color:var(--accent);margin-top:6px}
+.tp-cal{background:var(--surface);border:1px solid var(--border);padding:16px;overflow-x:auto}
+.tp-cal table{border-collapse:collapse;width:100%;min-width:760px;table-layout:fixed}
+.tp-cal th{font-size:12px;color:var(--fg2);text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:6px 8px;border-bottom:1px solid var(--border)}
+.tp-cal td{padding:8px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tp-lane{position:relative;height:30px}
+.tp-blk{position:absolute;top:3px;height:24px;font-size:11.5px;font-weight:600;color:#fff;padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border:0;font-family:inherit;text-align:left}
+.tp-blk.scheduled{background:#94A3B8}.tp-blk.testing{background:#2563EB}.tp-blk.winner{background:#16A34A}.tp-blk.killed{background:#DC2626}
+.tp-today{position:absolute;top:-8px;bottom:-8px;width:2px;background:var(--fg)}
+.tp-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--fg2)}.tp-legend i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px}
+.tp-share{background:var(--surface);border:1px solid var(--border);padding:16px 18px;display:flex;flex-direction:column;gap:12px;max-width:760px}
+.tp-share code{background:var(--surface2);padding:7px 9px;font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-share label{display:flex;gap:8px;align-items:center}
+.tp-scrim{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:60}
+.tp-drawer{position:fixed;top:0;right:0;bottom:0;width:460px;max-width:100%;background:var(--surface);color:var(--fg);padding:22px max(22px,env(safe-area-inset-right)) 40px 22px;overflow:auto;box-shadow:-10px 0 40px rgba(0,0,0,.15);z-index:61}
+.tp-drawer h2{margin:4px 0;font-size:22px;overflow-wrap:anywhere}
+.tp-f{display:block;margin:12px 0;font-weight:600;font-size:13px}
+.tp-f input,.tp-f select,.tp-f textarea{display:block;width:100%;margin-top:5px;border:1px solid var(--border);padding:9px 10px;font:inherit;font-weight:400;background:var(--surface);color:var(--fg)}
+.tp-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tp-sum{background:var(--surface2);border:1px solid var(--border);padding:10px 12px;font-size:13px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.tp-sum b{display:block;font-size:16px}
+.tp-hint{color:var(--fg2);font-size:12.5px;font-weight:400}
+.tp-empty{color:var(--fg2);text-align:center;padding:30px 10px}
+@media(max-width:860px){.tp-kpis{grid-template-columns:repeat(2,1fr)}.tp-board{grid-template-columns:repeat(5,80vw)}.tp-sum{grid-template-columns:repeat(2,1fr)}}
 </style>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1160,6 +1216,10 @@ body.noscroll{overflow:hidden;}
     <button class="nav-pill" id="tab-scout" onclick="switchTab('scout')">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.6"/><path d="M10.4 10.4L14.5 14.5"/><path d="M5 7.6l1.4 1.3L9.2 5.6"/></svg>
       <span>Offer Scout</span>
+    </button>
+    <button class="nav-pill" id="tab-plan" onclick="switchTab('plan')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="2.5" width="13" height="12" rx="1.5"/><path d="M1.5 6h13M5 1v3M11 1v3M4.5 9h2M4.5 11.5h2M9.5 9h2"/></svg>
+      <span>Test Plan</span>
     </button>
     <button class="nav-pill" id="tab-pages" onclick="switchTab('pages')">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="1.5" width="11" height="13" rx="1.5"/><path d="M5 5h6M5 8h6M5 11h3.5"/></svg>
@@ -1375,6 +1435,8 @@ body.noscroll{overflow:hidden;}
 </div>
 <!-- ══ OFFER SCOUT (Claude scores an offer before money is spent) ══ -->
 <div id="scoutView" hidden><div class="page sc-wrap" id="scRoot"></div></div>
+<!-- ══ TEST PLAN (offers to test, who, when, results; partner link) ══ -->
+<div id="planView" hidden><div class="page tp-wrap" id="tpRoot"></div></div>
 <!-- ══ PAGES (Claude page builder) ══ -->
 <div id="pagesView" hidden>
 <div class="page nt-wrap">
@@ -2250,12 +2312,12 @@ function switchTab(tab){
   $('overviewView').hidden=tab!=='overview';
   $('budgetView').hidden=tab!=='budgets';
   $('settingsView').hidden=tab!=='settings';
-  $('testsView').hidden=true;$('scoutView').hidden=tab!=='scout';$('pagesView').hidden=tab!=='pages';$('historyView').hidden=tab!=='history';$('accountsView').hidden=tab!=='accounts';
-  ['overview','budgets','scout','pages','accounts','history','updates','settings','guide'].forEach(t=>{const b=$('tab-'+t);if(b)b.classList.toggle('active',t===tab);});
+  $('testsView').hidden=true;$('scoutView').hidden=tab!=='scout';$('planView').hidden=tab!=='plan';$('pagesView').hidden=tab!=='pages';$('historyView').hidden=tab!=='history';$('accountsView').hidden=tab!=='accounts';
+  ['overview','budgets','scout','plan','pages','accounts','history','updates','settings','guide'].forEach(t=>{const b=$('tab-'+t);if(b)b.classList.toggle('active',t===tab);});
   if($('guideView'))$('guideView').hidden=tab!=='guide';$('updatesView').hidden=tab!=='updates';if(tab==='updates'&&window.upShow)window.upShow();if(tab==='guide'&&window.gdShow)window.gdShow();
   if(tab==='accounts'&&window.acShow)window.acShow();if(window.navPagesSync)window.navPagesSync();
   try{$('tab-'+tab).scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}
-  if(tab==='pages'&&window.pgShow)window.pgShow();if(tab==='scout'&&window.scShow)window.scShow();if(tab==='history'&&window.hiShow)window.hiShow();
+  if(tab==='pages'&&window.pgShow)window.pgShow();if(tab==='scout'&&window.scShow)window.scShow();if(tab==='plan'&&window.tpShow)window.tpShow();if(tab==='history'&&window.hiShow)window.hiShow();
   document.querySelector('.settings-btn').classList.toggle('on',tab==='settings');
   if(tab==='overview')renderOverview();else if(tab==='budgets')renderBudgets();
 }
@@ -2292,7 +2354,7 @@ function initBadge(){
   b.title=warn.length?warn.join('\n'):(hrs>3?'The hourly sync hasn’t updated this page for a while':'Meta and network numbers, refreshed hourly');
 }
 document.addEventListener('DOMContentLoaded',()=>{
-  initDP();initMenus();initBadge();initAds();initBudgets();stInit();if(window.pgInit)window.pgInit();if(window.scInit)window.scInit();
+  initDP();initMenus();initBadge();initAds();initBudgets();stInit();if(window.pgInit)window.pgInit();if(window.scInit)window.scInit();if(window.tpInit)window.tpInit();
   $('focusChip').addEventListener('click',()=>{view.focus=null;fProd='all';rerenderAll();});
   renderOverview();
   let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(activeTab==='overview')redrawSparks();},150);});
@@ -3057,7 +3119,7 @@ function nfShow(n){const f=g('pgForm');if(!f)return;if(n>1&&!f.elements.url.repo
 
 function render(){canEdit=canWork;if(mode==='list'){g('pgList').hidden=false;g('pgDetail').hidden=true;renderList();return;}
   g('pgList').hidden=true;g('pgDetail').hidden=false;
-  if(mode==='new'){g('pgDetail').innerHTML=formHtml();thumbs();setAud(0);nfShow(nfStep=1);if(pre){const f=g('pgForm'),set=(n,v)=>{if(f.elements[n]&&v)f.elements[n].value=v;};set('url',pre.url);set('name',pre.name);set('network',pre.network);set('buy',(pre.buy||[]).join('\n'));set('notes',pre.notes);if(pre.buy&&pre.buy.length)f.querySelector('.pg-sum').open=true;f.dataset.scout=pre.scout||'';pre=null;toast('Filled in from Offer Scout. Pick the audience, then build.');}return;}
+  if(mode==='new'){g('pgDetail').innerHTML=formHtml();thumbs();setAud(0);nfShow(nfStep=1);if(pre){const f=g('pgForm'),set=(n,v)=>{if(f.elements[n]&&v)f.elements[n].value=v;};set('url',pre.url);set('name',pre.name);set('network',pre.network);set('buy',(pre.buy||[]).join('\n'));set('notes',pre.notes);if(pre.buy&&pre.buy.length)f.querySelector('.pg-sum').open=true;f.dataset.scout=pre.scout||'';f.dataset.plan=pre.plan||'';toast('Filled in from '+(pre.plan?'the Test Plan':'Offer Scout')+'. Pick the audience, then build.');pre=null;}return;}
   const p=list.find(x=>x.id===openId);if(!p){mode='list';render();return;}
   canEdit=pageOwn(p);
   if(!classic){psRender(p);return;}
@@ -3103,7 +3165,7 @@ async function act(a){const p=list.find(x=>x.id===openId);if(!p)return;
 async function submit(ev){ev.preventDefault();const f=ev.target,v=n=>(f.elements[n].value||'').trim();
   if(ups.some(u=>!u.url&&!u.err)){toast('Wait until the images finish uploading');return;}
   const btn=f.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Starting Claude…';
-  try{const kind=(f.querySelector('input[name=kind]:checked')||{}).value||'advertorial';const audience={preset:f.dataset.preset||'',gender:v('aud_gender'),age:v('aud_age'),country:v('aud_country'),notes:v('aud_notes')};const j=await api('/api/pages',{kind,audience,url:v('url'),name:v('name'),network:v('network'),buy_links:v('buy').split(/\s*\n\s*/).filter(Boolean),images:ups.filter(u=>u.url).map(u=>u.url),notes:v('notes'),scout_id:f.dataset.scout||''});
+  try{const kind=(f.querySelector('input[name=kind]:checked')||{}).value||'advertorial';const audience={preset:f.dataset.preset||'',gender:v('aud_gender'),age:v('aud_age'),country:v('aud_country'),notes:v('aud_notes')};const j=await api('/api/pages',{kind,audience,url:v('url'),name:v('name'),network:v('network'),buy_links:v('buy').split(/\s*\n\s*/).filter(Boolean),images:ups.filter(u=>u.url).map(u=>u.url),notes:v('notes'),scout_id:f.dataset.scout||'',plan_id:f.dataset.plan||''});
     list.unshift(j.page);ups=[];openId=j.page.id;mode=j.page.status==='failed'?'detail':'detail';render();}
   catch(err){toast(err.message);btn.disabled=false;btn.textContent='Build page';}}
 window.addEventListener('resize',()=>{const p=mode==='detail'&&!classic&&list.find(x=>x.id===openId);if(p)psPreview(p);});
@@ -3590,6 +3652,7 @@ function detailHtml(s){const r=s.result||{},m=r.math||{},v=s.verdict,i=s.input||
     ${canEdit?`<div class="sc-acts"><button type="button" class="sc-bar" data-scact="retry" data-id="${e(s.id)}">Try again<span aria-hidden="true">↻</span></button></div>`:''}</section>`;
   const startLbl=v==='pass'?'Start test anyway':'Start test';
   const acts=canEdit?`<div class="sc-acts">${s.page_id?`<button type="button" class="sc-bar out" data-scpage="${e(s.page_id)}">Open its page<span aria-hidden="true">→</span></button>`:`<button type="button" class="sc-bar" data-scstart>${startLbl}<span aria-hidden="true">→</span></button>`}
+    <button type="button" class="sc-bar out" data-scplan>Add to Test Plan<span aria-hidden="true">+</span></button>
     <button type="button" class="sc-bar out" data-scgoto="scAm">Recheck<span aria-hidden="true">↻</span></button>
     ${scAdm?`<button type="button" class="sc-bar out" data-scact="${s.archived?'restore':'archive'}" data-id="${e(s.id)}">${s.archived?'Restore':'Archive'}<span aria-hidden="true">${s.archived?'↺':'×'}</span></button>`:''}</div>`:'';
   const scoring=s.status==='scoring'?`<div class="sc-note">Claude is re-scoring with your answers. This page updates by itself.</div>`:s.status==='failed'?`<div class="sc-note">${e(s.error||'')}</div>`:'';
@@ -3642,6 +3705,7 @@ async function act(btn){const id=btn.dataset.id,a=btn.dataset.scact;
     else{if(j.scout){full[id]=j.scout;const k=list.findIndex(x=>x.id===id);if(k>=0)list[k]=j.scout;}toast(a==='archive'?'Archived':a==='restore'?'Restored':'Stopped');if(a==='archive'&&openId===id)openId=null;}}
   catch(err){toast(err.message);}busy=false;render();}
 window.scShow=async()=>{await load();render();startTimer();};
+window.scOpen=id=>open(id);
 window.scInit=()=>{canEdit=['owner','admin','buyer'].includes(me().role)||!window.NUTRA_HOSTED;scAdm=['owner','admin'].includes(me().role)||!window.NUTRA_HOSTED;const v=g('scoutView');if(!v)return;
   v.addEventListener('click',ev=>{const t=ev.target;let x;
     if(t.closest('[data-schelp]')){help=!help;render();return;}
@@ -3653,6 +3717,10 @@ window.scInit=()=>{canEdit=['owner','admin','buyer'].includes(me().role)||!windo
     if((x=t.closest('[data-scact]'))){act(x);return;}
     if((x=t.closest('[data-scgoto]'))){const el=g(x.dataset.scgoto);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});const f=el.querySelector('input[name=payout]');if(f)setTimeout(()=>f.focus(),400);}return;}
     if(t.closest('[data-scstart]')){const s=full[openId];if(s)startTest(s);return;}
+    if(t.closest('[data-scplan]')){const s=full[openId];if(!s||!window.tpAdd)return;const r=s.result||{},i=s.input||{};
+      const nets={jvzoo:'jvzoo',clickbank:'clickbank',digistore24:'digistore',buygoods:'buygoods',everflow:'everflow','h&waffiliate':'hwaffiliate',wealthpay:'wealthpay'};
+      window.tpAdd({name:(r.name||nameOf(s)).slice(0,80),url:i.url||'',network:nets[String(r.network||i.network||'').toLowerCase().replace(/\s/g,'')]||'',payout:String((r.math||{}).payout||i.payout||'').slice(0,60),scout_id:s.id,
+        angles:(r.angles||[]).map((a,k)=>`${k+1}. ${typeof a==='string'?a:(a&&[a.name,a.hook].filter(Boolean).join(': '))||''}`).filter(x=>x.length>4).join('\n').slice(0,3000)}).then(ok=>{if(ok)switchTab('plan');});return;}
     if(t.closest('[data-sccopy]')){const s=full[openId];if(!s)return;const r=s.result||{};
       const txt=`Hi! Before I test ${r.name||'this offer'}:\n`+(r.am_questions||[]).map((q,k)=>`${k+1}. ${q}`).join('\n');
       try{navigator.clipboard.writeText(txt).then(()=>{copied=true;render();toast('Copied: paste it into Telegram');},()=>toast('Could not copy'));}catch(err){toast('Could not copy');}return;}});
@@ -3663,5 +3731,121 @@ window.scInit=()=>{canEdit=['owner','admin','buyer'].includes(me().role)||!windo
     if(f.id==='scRecheck'){const body={payout:val('payout'),refund:val('refund'),notes:val('notes')};if(!body.payout&&!body.refund&&!body.notes){toast('Type at least one answer first');return;}
       b.disabled=true;busy=true;try{const j=await api('/api/scouts/'+openId+'/recheck',body);full[openId]=j.scout;toast('Claude is re-scoring it');}catch(err){toast(err.message);b.disabled=false;}
       busy=false;document.activeElement.blur();render();window.scrollTo(0,0);}});};
+})();
+(function(){
+const g=id=>document.getElementById(id),e=s=>esc(s==null?'':s);
+let items=[],team=[],nets={},share=null,view='board',filt='',openId=null,canWork=false,isAdm=false,busy=false,delArm=false,dragId=null,loaded=false;
+const me=()=>window.NUTRA_ME||{};
+async function api(body){const r=await fetch('/api/plan',body?{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(body)}:{credentials:'same-origin'});
+  const j=await r.json().catch(()=>({ok:false,error:'Server error'}));if(!r.ok||j.ok===false)throw new Error(j.error||('Error '+r.status));return j;}
+const COLS=[['idea','💡 Ideas'],['scheduled','📅 Scheduled'],['testing','🧪 Testing'],['winner','✅ Winner'],['killed','❌ Killed']];
+const LBL={idea:'Idea',scheduled:'Scheduled',testing:'Testing',winner:'Winner',killed:'Killed'};
+const NETS={jvzoo:'JVZoo',clickbank:'ClickBank',digistore:'Digistore24',buygoods:'BuyGoods',everflow:'Everflow',hwaffiliate:'H&W',wealthpay:'WealthPay',other:'Other'};
+const netName=n=>n?(nets[n]||NETS[n]||n):'';
+const who=em=>{em=(em||'').toLowerCase();const t=team.find(x=>x.email===em);return t?String(t.name).split(' ')[0]:(em?em.split('@')[0]:'');};
+const money=v=>(v<0?'−':'')+'$'+Math.abs(Math.round(v)).toLocaleString('en-US');
+const signed=v=>`<span class="${v>=0?'tp-pos':'tp-neg'}">${v>=0?'+':''}${money(v)}</span>`;
+const D=s=>s?new Date(s+'T12:00:00'):null;
+const fmtD=s=>s?D(s).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'';
+const today=()=>{const d=new Date();d.setHours(12,0,0,0);return d;};
+const dayN=x=>x.start_date?Math.floor((today()-D(x.start_date))/864e5)+1:null;
+const mine=x=>{const em=(me().email||'').toLowerCase();return isAdm||!window.NUTRA_HOSTED||(em&&(em===(x.assigned_to||'').toLowerCase()||em===(x.created_by||'').toLowerCase()));};
+const canEditItem=x=>canWork&&mine(x);
+function shown(){return items.filter(x=>!filt||(x.assigned_to||'').toLowerCase()===filt);}
+function card(x){const r=x.results,len=x.days||5,n=dayN(x);let meta='',res='';
+  const tags=`${x.network?`<span class="tp-tag net">${e(netName(x.network))}</span>`:''}${x.scout&&x.scout.score!=null?`<span class="tp-tag ${e(x.scout.verdict||'')}">Scout ${+x.scout.score}</span>`:''}${x.status!=='idea'&&x.assigned_to?`<span class="tp-tag who">${e(who(x.assigned_to))}</span>`:''}`;
+  if(x.status==='idea')meta=[x.payout?e(x.payout):'',x.scout_id?'':'Not scored yet'].filter(Boolean).join(' · ')||'&nbsp;';
+  else if(x.status==='scheduled')meta=x.start_date?`Starts <b>${e(fmtD(x.start_date))}</b>${x.budget?' · $'+(+x.budget).toLocaleString():''} · ${len} days`:'No start date yet';
+  else if(x.status==='testing')meta=`${n&&n>0?`Day ${n} of ${len}`:'Starting'}${x.budget?` · ${r?money(r.spend):'$0'} of $${(+x.budget).toLocaleString()}`:''}`;
+  else if(x.status==='winner')meta=r&&r.spend?`ROAS ${(r.revenue/r.spend).toFixed(2)}×`:'Winner';
+  else meta=x.why?'Why: '+e(x.why):'Stopped';
+  if(r&&(r.spend||r.sales)&&x.status!=='idea')res=`<div class="tp-res"><span>${x.status==='killed'?money(r.spend)+' spent':r.sales+' sale'+(r.sales===1?'':'s')+(r.revenue?' · '+money(r.revenue):'')}</span>${signed(r.profit)}</div>`;
+  return`<div role="button" tabindex="0" class="tp-card" data-tpopen="${e(x.id)}"${canEditItem(x)?` draggable="true" data-tpdrag="${e(x.id)}"`:''}><div class="t">${e(x.name)}</div><div class="tp-row">${tags}</div><div class="tp-meta">${meta}</div>${res}</div>`;}
+function kpis(list){const fin=list.filter(x=>x.status==='winner'||x.status==='killed'),w=fin.filter(x=>x.status==='winner').length,m=new Date().toISOString().slice(0,7);
+  const bud=list.filter(x=>(x.start_date||'').slice(0,7)===m).reduce((a,x)=>a+(+x.budget||0),0);
+  return`<div class="tp-kpis"><div class="tp-kpi"><b>${list.length}</b><span>offers in the plan</span></div><div class="tp-kpi"><b>${list.filter(x=>x.status==='testing').length}</b><span>testing now</span></div>
+  <div class="tp-kpi"><b>${w} of ${fin.length}</b><span>tests won${fin.length?' ('+Math.round(w/fin.length*100)+'%)':''}</span></div><div class="tp-kpi"><b>$${bud.toLocaleString()}</b><span>test budget this month</span></div></div>`;}
+function board(list){return kpis(list)+`<div class="tp-board">${COLS.map(([k,l])=>{const xs=list.filter(x=>x.status===k);
+  if(k==='scheduled')xs.sort((a,b)=>(a.start_date||'9').localeCompare(b.start_date||'9'));
+  return`<div class="tp-col" data-tpcol="${k}"><h3>${l} <span>${xs.length}</span></h3>${xs.map(card).join('')}
+  ${k==='idea'&&canWork?'<button type="button" class="tp-add" data-tpnew>+ Add idea</button><div class="tp-auto">or "Add to plan" from Offer Scout</div>':''}
+  ${k==='testing'?'<div class="tp-auto">Moves here by itself when its page goes live</div>':''}${k==='killed'?'<div class="tp-auto">Moves here by itself when archived in History</div>':''}</div>`;}).join('')}</div>
+  ${canWork?'<p class="tp-hint" style="margin:0">Drag a card to another column, or click it to edit.</p>':''}`;}
+function cal(list){const t=today(),start=new Date(t);start.setDate(start.getDate()-((start.getDay()+6)%7)-7);const W=6,span=W*7;
+  const pos=d=>(d-start)/864e5/span*100;
+  const rows=list.filter(x=>x.start_date&&x.status!=='idea').sort((a,b)=>a.start_date.localeCompare(b.start_date)).map(x=>{const a=D(x.start_date),b=x.ended_at?D(x.ended_at):new Date(+a+((x.days||5)-1)*864e5);
+    const l=Math.max(0,pos(a)),r=Math.min(100,pos(b)+100/span);if(r<=0||l>=100)return'';
+    const lab=x.status==='testing'?`${who(x.assigned_to)}${dayN(x)>0?' · day '+dayN(x):''}`:x.status==='scheduled'?who(x.assigned_to):LBL[x.status];
+    return`<tr><td><b>${e(x.name)}</b></td><td colspan="${W}"><div class="tp-lane"><div class="tp-today" style="left:${pos(t).toFixed(2)}%"></div><button type="button" class="tp-blk ${x.status}" data-tpopen="${e(x.id)}" style="left:${l.toFixed(2)}%;width:${Math.max(2,r-l).toFixed(2)}%" title="${e(x.name)}">${e(lab)}</button></div></td></tr>`;}).join('');
+  const heads=Array.from({length:W},(_,i)=>{const d=new Date(+start+i*7*864e5);return`<th>${d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</th>`;}).join('');
+  return`<div class="tp-cal"><table><thead><tr><th style="width:200px">Offer</th>${heads}</tr></thead><tbody>${rows||`<tr><td colspan="${W+1}" class="tp-empty">Nothing scheduled in these weeks. Give an offer a start date to see it here.</td></tr>`}</tbody></table>
+  <div class="tp-legend"><span><i style="background:#94A3B8"></i>Scheduled</span><span><i style="background:#2563EB"></i>Testing</span><span><i style="background:#16A34A"></i>Winner</span><span><i style="background:#DC2626"></i>Killed</span><span><i style="background:var(--fg);width:2px"></i>Today</span></div></div>`;}
+function shareView(){if(!isAdm)return'<div class="tp-share"><b>Share with partners</b><p class="tp-hint" style="margin:0">Only an admin can make the partner link. Ask Vlad for it.</p></div>';
+  const s=share||{},url=s.token?location.origin+'/plan/'+s.token:'';
+  return`<div class="tp-share"><b>Partner link</b><p class="tp-hint" style="margin:0">Partners open it with no login. They see only the list of offers, status, dates${s.money?' and results':''}. No ad accounts, no settings.</p>
+  ${s.token&&s.on?`<div class="tp-row" style="margin:0;align-items:center"><code>${e(url)}</code><button type="button" class="tp-btn" data-tpcopy>Copy</button><a class="tp-btn" href="${e(url)}" target="_blank" rel="noopener">Open ↗</a></div>
+  <label><input type="checkbox" data-tpshare="money"${s.money?' checked':''}> Show money (profit per offer)</label><label><input type="checkbox" data-tpshare="who"${s.who?' checked':''}> Show who runs each test</label>
+  <div class="tp-row" style="margin:0"><button type="button" class="tp-btn" data-tpshare="new">New link (old one stops working)</button><button type="button" class="tp-btn del" data-tpshare="off">Turn off link</button></div>`
+  :`<div><button type="button" class="tp-btn pri" data-tpshare="on">Make a partner link</button></div>`}</div>`;}
+function drawer(){const x=openId==='new'?{status:'idea',assigned_to:(me().email||'').toLowerCase()}:items.find(y=>y.id===openId);if(!x)return'';
+  const ro=openId!=='new'&&!canEditItem(x),dis=ro?' disabled':'',r=x.results;
+  const netOpts=Object.entries({...NETS,...nets}).map(([k,v])=>`<option value="${e(k)}"${x.network===k?' selected':''}>${e(v)}</option>`).join('');
+  const buyer=isAdm?`<select name="assigned_to"${dis}>${team.map(t=>`<option value="${e(t.email)}"${(x.assigned_to||'')===t.email?' selected':''}>${e(t.name)}</option>`).join('')}${x.assigned_to&&!team.some(t=>t.email===x.assigned_to)?`<option selected value="${e(x.assigned_to)}">${e(x.assigned_to)}</option>`:''}</select>`:`<input value="${e(who(x.assigned_to)||'You')}" disabled>`;
+  const pg=x.page?`<button type="button" class="tp-btn" data-tppage="${e(x.page.id)}">Open its page →</button>`:openId!=='new'&&canEditItem(x)?'<button type="button" class="tp-btn" data-tpbuild>Build the page →</button>':'';
+  return`<div class="tp-scrim" data-tpclose></div><form class="tp-drawer" id="tpForm" role="dialog" aria-modal="true" aria-label="Offer card">
+  <div class="tp-row" style="justify-content:space-between;align-items:center;margin:0"><span class="tp-hint">${openId==='new'?'New offer':'Offer card'}${ro?' · view only (belongs to '+e(who(x.assigned_to)||'someone else')+')':''}</span><button type="button" class="tp-btn" data-tpclose>Close</button></div>
+  <h2>${e(x.name||'New offer')}</h2>
+  ${x.scout&&x.scout.score!=null?`<div class="tp-hint">Offer Scout ${+x.scout.score}/100 · <a href="#" data-tpscout="${e(x.scout_id)}">see the report →</a></div>`:''}
+  ${r&&(r.spend||r.sales)?`<div class="tp-sum"><div><span class="tp-hint">Spent</span><b>${money(r.spend)}</b></div><div><span class="tp-hint">Sales</span><b>${r.sales}</b></div><div><span class="tp-hint">Commission</span><b>${money(r.revenue)}</b></div><div><span class="tp-hint">Profit</span><b>${signed(r.profit)}</b></div></div>`:''}
+  <label class="tp-f">Offer name<input name="name" maxlength="80" required value="${e(x.name||'')}"${dis}></label>
+  <label class="tp-f">Offer link <span class="tp-hint">optional</span><input name="url" type="url" placeholder="https://…" value="${e(x.url||'')}"${dis}></label>
+  <div class="tp-two"><label class="tp-f">Network<select name="network"${dis}><option value="">—</option>${netOpts}</select></label><label class="tp-f">Payout<input name="payout" maxlength="60" placeholder="$45 / sale" value="${e(x.payout||'')}"${dis}></label></div>
+  <div class="tp-two"><label class="tp-f">Status<select name="status"${dis}>${COLS.map(([k])=>`<option value="${k}"${x.status===k?' selected':''}>${LBL[k]}</option>`).join('')}</select></label><label class="tp-f">Media buyer${buyer}</label></div>
+  <div class="tp-two"><label class="tp-f">Start date<input name="start_date" type="date" value="${e(x.start_date||'')}"${dis}></label><label class="tp-f">Test budget ($)<input name="budget" inputmode="decimal" placeholder="300" value="${x.budget!=null?e(x.budget):''}"${dis}></label></div>
+  <div class="tp-two"><label class="tp-f">Days<input name="days" inputmode="numeric" placeholder="5" value="${x.days!=null?e(x.days):''}"${dis}></label><span></span></div>
+  <label class="tp-f">Kill rule<input name="kill_rule" maxlength="300" placeholder="e.g. No sale after $150" value="${e(x.kill_rule||'')}"${dis}></label>
+  <label class="tp-f">Angle ideas<textarea name="angles" rows="4" maxlength="3000"${dis}>${e(x.angles||'')}</textarea></label>
+  <label class="tp-f">Notes<textarea name="notes" rows="2" maxlength="3000"${dis}>${e(x.notes||'')}</textarea></label>
+  ${x.status==='killed'||x.status==='winner'?`<label class="tp-f">Why it ${x.status==='winner'?'won':'was stopped'}<input name="why" maxlength="300" value="${e(x.why||'')}"${dis}></label>`:''}
+  <div class="tp-row" style="margin-top:14px">${ro?'':`<button type="submit" class="tp-btn pri"${busy?' disabled':''}>${openId==='new'?'Add to plan':'Save'}</button>`}${pg}<span class="tp-sp"></span>${isAdm&&openId!=='new'?`<button type="button" class="tp-btn del" data-tpdel>${delArm?'Click again to delete':'Delete'}</button>`:''}</div></form>`;}
+function render(){const v=g('planView');if(!v)return;const list=shown();
+  const body=!loaded?'<p class="tp-empty">Loading…</p>':view==='board'?board(list):view==='cal'?cal(list):shareView();
+  const people=[...new Set(items.map(x=>(x.assigned_to||'').toLowerCase()).filter(Boolean))];
+  g('tpRoot').innerHTML=`<div class="ph"><div><div class="ph-title">Test Plan</div><div class="nt-sub">What we're testing, who runs it, when, and how it went.</div></div></div>
+  <div class="tp-bar"><div class="tp-seg">${[['board','Board'],['cal','Calendar'],['share','Share with partners']].map(([k,l])=>`<button type="button" data-tpview="${k}"${view===k?' class="on"':''}>${l}</button>`).join('')}</div><span class="tp-sp"></span>
+  ${view!=='share'?`<select class="tp-sel" id="tpFilt" aria-label="Media buyer"><option value="">Everyone</option>${people.map(p=>`<option value="${e(p)}"${filt===p?' selected':''}>${e(who(p))}</option>`).join('')}</select>`:''}
+  ${canWork?'<button type="button" class="tp-btn pri" data-tpnew>+ Add offer</button>':''}</div>${body}<div id="tpDrawer">${openId?drawer():''}</div>`;}
+function paintDrawer(){const d=g('tpDrawer');if(d)d.innerHTML=openId?drawer():'';}
+async function load(){try{const j=await api();items=j.items||[];team=j.team||[];nets=j.networks||{};share=j.share;loaded=true;}catch(err){loaded=true;toast('Test Plan could not load: '+err.message);}}
+async function save(f){const fd=new FormData(f),fields={};for(const[k,v]of fd.entries())fields[k]=v;busy=true;
+  try{if(openId==='new'){const j=await api({op:'create',...fields});toast('Added to the plan');openId=null;void j;}
+    else{await api({op:'update',id:openId,fields});toast('Saved');openId=null;}await load();}catch(err){toast(err.message);}busy=false;render();}
+async function move(id,status){const x=items.find(y=>y.id===id);if(!x||x.status===status)return;const old=x.status;x.status=status;render();
+  try{await api({op:'update',id,fields:{status}});await load();toast('Moved to '+LBL[status]);}catch(err){x.status=old;toast(err.message);}render();}
+window.tpAdd=async x=>{try{const j=await api({op:'create',...x});toast(j.existed?'Already in the Test Plan':'Added to the Test Plan as an idea');return true;}catch(err){toast(err.message);return false;}};
+window.tpShow=async()=>{render();await load();render();};
+window.tpInit=()=>{canWork=['owner','admin','buyer'].includes(me().role)||!window.NUTRA_HOSTED;isAdm=['owner','admin'].includes(me().role)||!window.NUTRA_HOSTED;const v=g('planView');if(!v)return;
+  v.addEventListener('click',async ev=>{const t=ev.target;
+    const vw=t.closest('[data-tpview]');if(vw){view=vw.dataset.tpview;render();return;}
+    if(t.closest('[data-tpnew]')){openId='new';delArm=false;paintDrawer();return;}
+    if(t.closest('[data-tpclose]')){openId=null;paintDrawer();return;}
+    const op=t.closest('[data-tpopen]');if(op){openId=op.dataset.tpopen;delArm=false;paintDrawer();return;}
+    if(t.closest('[data-tpdel]')){if(!delArm){delArm=true;paintDrawer();return;}try{await api({op:'delete',id:openId});toast('Deleted');openId=null;await load();}catch(err){toast(err.message);}render();return;}
+    const pg=t.closest('[data-tppage]');if(pg){if(window.pgOpen){switchTab('pages');window.pgOpen(pg.dataset.tppage);}return;}
+    const sc=t.closest('[data-tpscout]');if(sc){ev.preventDefault();switchTab('scout');if(window.scOpen)window.scOpen(sc.dataset.tpscout);return;}
+    if(t.closest('[data-tpbuild]')){const x=items.find(y=>y.id===openId);if(!x||!window.pgPrefill)return;
+      window.pgPrefill({url:x.url||'',name:x.name,network:x.network||'',buy:[],notes:[x.angles?'Angle ideas:\n'+x.angles:'',x.notes||''].filter(Boolean).join('\n\n'),scout:x.scout_id||'',plan:x.id});openId=null;switchTab('pages');return;}
+    if(t.closest('[data-tpcopy]')){const u=location.origin+'/plan/'+(share||{}).token;try{await navigator.clipboard.writeText(u);toast('Link copied');}catch(err){toast('Copy this link: '+u);}return;}
+    const sh=t.closest('[data-tpshare]');if(sh&&sh.tagName==='BUTTON'){const k=sh.dataset.tpshare;if(k==='new'&&sh.dataset.sure!=='1'){sh.dataset.sure='1';sh.textContent='Click again: the old link stops working';return;}
+      try{const j=await api({op:'share',...(k==='off'?{on:false}:k==='on'?{on:true}:{new:true,on:true})});share=j.share;toast(k==='off'?'Link turned off':'Link ready');}catch(err){toast(err.message);}render();}});
+  v.addEventListener('change',async ev=>{const t=ev.target;if(t.id==='tpFilt'){filt=t.value;render();return;}
+    const k=t.dataset&&t.dataset.tpshare;if(k==='money'||k==='who'){try{const j=await api({op:'share',[k]:t.checked});share=j.share;toast('Saved');}catch(err){toast(err.message);}render();}});
+  v.addEventListener('submit',ev=>{ev.preventDefault();if(ev.target.id==='tpForm'&&!busy)save(ev.target);});
+  v.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&openId){openId=null;paintDrawer();return;}const c=(ev.key==='Enter'||ev.key===' ')&&ev.target.matches&&ev.target.matches('.tp-card[data-tpopen]');if(c){ev.preventDefault();openId=ev.target.dataset.tpopen;delArm=false;paintDrawer();}});
+  v.addEventListener('dragstart',ev=>{const c=ev.target.closest&&ev.target.closest('[data-tpdrag]');if(!c)return;dragId=c.dataset.tpdrag;try{ev.dataTransfer.setData('text/plain',dragId);ev.dataTransfer.effectAllowed='move';}catch(err){}});
+  v.addEventListener('dragover',ev=>{const c=dragId&&ev.target.closest('[data-tpcol]');if(!c)return;ev.preventDefault();v.querySelectorAll('.tp-col.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over');});
+  v.addEventListener('dragleave',ev=>{const c=ev.target.closest&&ev.target.closest('[data-tpcol]');if(c&&!c.contains(ev.relatedTarget))c.classList.remove('over');});
+  v.addEventListener('drop',ev=>{const c=ev.target.closest('[data-tpcol]');if(!c||!dragId)return;ev.preventDefault();c.classList.remove('over');const id=dragId;dragId=null;move(id,c.dataset.tpcol);});
+  v.addEventListener('dragend',()=>{dragId=null;v.querySelectorAll('.tp-col.over').forEach(x=>x.classList.remove('over'));});};
 })();
 </script>

@@ -71,7 +71,7 @@ roles = [e for e, _ in people]
 # ---------- every role: main GET screens ----------
 for em in roles:
     who = em.split('@')[0]
-    for path in ('/', '/api/health', '/api/pages', '/api/scouts', '/api/history', '/api/updates', '/api/guide'):
+    for path in ('/', '/api/health', '/api/pages', '/api/scouts', '/api/plan', '/api/history', '/api/updates', '/api/guide'):
         st, b = call(em, 'GET', path)
         check(f'{who} GET {path}', st, b, ok=(200, 403))
     st, b = call(em, 'POST', '/api/db', {'op': 'all'})
@@ -178,6 +178,56 @@ except Exception as e:  # noqa: BLE001
 print(('ok   ' if ok2 else 'FAIL ') + 'agent not found (404) -> rebuilt once and session started')
 if not ok2: FAIL.append('agent 404 rebuild')
 ag.call = real_call
+
+# ---------- Test Plan ----------
+from lib import plan  # noqa: E402
+plan.setup()
+db.q("delete from plan_items where name like 'Smoke%'")
+db.q("update pages set published = false where id = 'pg_smoketest01'")
+st, b = call('viewer@test.local', 'POST', '/api/plan', {'op': 'create', 'name': 'Smoke viewer'})
+check('viewer plan create -> 403', st, b, ok=(403,))
+st, b = call('buyer@test.local', 'POST', '/api/plan', {'op': 'create', 'name': 'Smoke offer', 'network': 'hwaffiliate', 'payout': '$40', 'budget': '$300', 'days': '5'})
+check('buyer plan create', st, b)
+pid = json.loads(b).get('id', '')
+st, b = call('admin@test.local', 'POST', '/api/plan', {'op': 'create', 'name': 'Smoke admin offer', 'assigned_to': 'admin@test.local'})
+check('admin plan create', st, b)
+aid = json.loads(b).get('id', '')
+st, b = call('buyer@test.local', 'POST', '/api/plan', {'op': 'update', 'id': aid, 'fields': {'status': 'scheduled'}})
+check("buyer edit someone else's plan item -> 403", st, b, ok=(403,))
+st, b = call('buyer@test.local', 'POST', '/api/plan', {'op': 'update', 'id': pid, 'fields': {'status': 'scheduled', 'start_date': '2026-12-14', 'angles': '1. x'}})
+check('buyer schedule own plan item', st, b)
+st, b = call('buyer@test.local', 'POST', '/api/plan', {'op': 'update', 'id': pid, 'fields': {'start_date': 'soon'}})
+check('bad date -> 400', st, b, ok=(400,))
+st, b = call('buyer@test.local', 'POST', '/api/plan', {'op': 'delete', 'id': pid})
+check('buyer delete plan item -> 403', st, b, ok=(403,))
+plan.link_page(pid, 'pg_smoketest01')
+db.q("update pages set published = true where id = 'pg_smoketest01'")
+st, b = call('buyer@test.local', 'GET', '/api/plan')
+check('GET /api/plan with linked page', st, b)
+it = next((x for x in json.loads(b).get('items', []) if x['id'] == pid), {})
+if it.get('status') != 'testing':
+    FAIL.append('plan auto-move to testing'); print('FAIL plan item did not move to testing', it.get('status'))
+if json.loads(b).get('share') is not None:
+    FAIL.append('buyer sees share token'); print('FAIL buyer sees share token')
+st, b = call('buyer@test.local', 'POST', '/api/plan', {'op': 'share', 'on': True})
+check('buyer share -> 403', st, b, ok=(403,))
+st, b = call('owner@test.local', 'POST', '/api/plan', {'op': 'share', 'on': True, 'money': True, 'who': True})
+check('owner make partner link', st, b)
+tok = json.loads(b)['share']['token']
+st, b = call(None, 'GET', f'/plan/{tok}')
+check('public partner page', st, b)
+if 'Smoke offer' not in b:
+    FAIL.append('partner page missing item'); print('FAIL partner page missing item')
+st, b = call(None, 'GET', '/plan/wrong-token-123')
+check('partner page wrong token -> 404', st, b, ok=(404,))
+call('owner@test.local', 'POST', '/api/plan', {'op': 'share', 'on': False})
+st, b = call(None, 'GET', f'/plan/{tok}')
+check('partner page turned off -> 404', st, b, ok=(404,))
+st, b = call('owner@test.local', 'POST', '/api/plan', {'op': 'update', 'id': pid, 'fields': {'status': 'killed', 'why': 'No sales', 'assigned_to': 'admin@test.local'}})
+check('owner kill + reassign', st, b)
+st, b = call('owner@test.local', 'POST', '/api/plan', {'op': 'delete', 'id': aid})
+check('owner delete plan item', st, b)
+db.q("delete from plan_items where name like 'Smoke%'")
 
 print(f"\n{'FAILED: ' + ', '.join(FAIL) if FAIL else 'All smoke checks passed'}")
 sys.exit(1 if FAIL else 0)

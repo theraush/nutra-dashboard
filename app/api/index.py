@@ -5,7 +5,7 @@ from http.cookies import SimpleCookie
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from lib import activity
-from lib import db, auth, postback, sync, pages, images, advertorial, agent, infoad, history, abtest, heroes, notify, domainideas, clickbank, accounts, scout, vercel  # noqa: E402
+from lib import db, auth, postback, sync, pages, images, advertorial, agent, infoad, history, abtest, heroes, notify, domainideas, clickbank, accounts, scout, vercel, plan  # noqa: E402
 
 STATIC = os.path.join(ROOT, 'static')
 PATH_RE = re.compile(r'^[A-Za-z0-9_\-.~:@+]{1,200}/[A-Za-z0-9_\-.~:@+]{1,200}$')
@@ -147,6 +147,10 @@ def api_pages(env, path, method, p, user):
             inp['scout_id'] = sc_id
         made = pages.create(inp, user, base_url(env))
         activity.log(user, f"Started building a page: {inp.get('name') or inp['url'][:80]}", 'page')
+        pl = str(p.get('plan_id') or '')
+        prow = plan.get(pl) if re.fullmatch(r'pl_[a-f0-9]{12}', pl) else None
+        if prow and (auth.is_admin(user) or plan.owns(user, prow)):
+            plan.link_page(pl, made['id'])
         if inp.get('scout_id'):
             scout.setup()
             db.q('update scouts set page_id = %s, updated_at = now() where id = %s', (made['id'], inp['scout_id']))
@@ -369,6 +373,55 @@ def api_scout_agent(env, path, method, body):
         return jresp(scout.deliver(row, data))
     scout.fail(row, str(data.get('reason') or 'Claude could not finish.')[:500])
     return jresp({'ok': True})
+
+
+def api_plan(env, path, method, p, user):
+    if not user or user['role'] == 'agent':
+        return jresp({'ok': False, 'error': 'signed out'}, 401)
+    admin = auth.is_admin(user)
+    if method == 'GET':
+        team = [{'email': m['email'].lower(), 'name': m.get('name') or m['email'], 'role': auth.role_of(m)} for m in auth.members() if m.get('email')]
+        sh = plan.share() if admin else {}
+        return jresp({'ok': True, 'items': plan.list_items(), 'team': [t for t in team if t['role'] in ('owner', 'admin', 'buyer')],
+                      'networks': {r['path'].split('/', 1)[1]: (r['data'] or {}).get('name') or r['path'].split('/', 1)[1] for r in db.kv_list('networks') if isinstance(r.get('data'), dict)},
+                      'share': {k: sh.get(k) for k in ('token', 'on', 'money', 'who')} if admin else None})
+    if method != 'POST' or not same_origin(env):
+        return jresp({'ok': False}, 405)
+    if not auth.can_work(user):
+        return jresp({'ok': False, 'error': 'View only: ask an admin for Media buyer access'}, 403)
+    op = p.get('op')
+    if op == 'create':
+        r = plan.create(p, user, admin)
+        if r.get('ok') and not r.get('existed'):
+            activity.log(user, f"Added {str(p.get('name') or '')[:60]} to the test plan", 'plan')
+        return jresp(r, 200 if r.get('ok') else 400)
+    if op == 'share':
+        if not admin:
+            return jresp({'ok': False, 'error': 'Only an admin can share the plan.'}, 403)
+        s = plan.set_share(p)
+        activity.log(user, 'Changed the partner link of the test plan', 'plan')
+        return jresp({'ok': True, 'share': s})
+    row = plan.get(str(p.get('id') or ''))
+    if not row:
+        return jresp({'ok': False, 'error': 'Not found'}, 404)
+    if op == 'delete':
+        if not admin:
+            return jresp({'ok': False, 'error': 'Only an admin can delete from the plan.'}, 403)
+        db.q('delete from plan_items where id = %s', (row['id'],))
+        activity.log(user, f"Removed {row['name']} from the test plan", 'plan')
+        return jresp({'ok': True})
+    if op == 'update':
+        if not admin and not plan.owns(user, row):
+            who = row.get('assigned_to') or row.get('created_by') or 'someone else'
+            return jresp({'ok': False, 'error': f'This offer belongs to {who}. Ask an admin to change it.'}, 403)
+        fields = p.get('fields') or {}
+        if not isinstance(fields, dict):
+            return jresp({'ok': False, 'error': 'Bad request'}, 400)
+        r = plan.update(row, fields, admin)
+        if r.get('ok') and (p.get('fields') or {}).get('status') and p['fields']['status'] != row['status']:
+            activity.log(user, f"Moved {row['name']} to {plan.LABEL.get(p['fields']['status'], '')} in the test plan", 'plan')
+        return jresp(r, 200 if r.get('ok') else 400)
+    return jresp({'ok': False}, 404)
 
 
 def api_scouts(env, path, method, p, user):
@@ -1028,6 +1081,13 @@ def route(env):
     m_demo = re.fullmatch(r'/demo/([a-z0-9-]{1,60})', path)
     if m_demo and method in ('GET', 'HEAD') and os.path.isfile(os.path.join(STATIC, 'demo', m_demo.group(1) + '.html')):
         return Resp(200, read_static('demo/' + m_demo.group(1) + '.html'), headers=[('X-Robots-Tag', 'noindex'), ('Cache-Control', 'public, max-age=60')])
+    m_plan = re.fullmatch(r'/plan/([A-Za-z0-9_-]{8,40})', path)
+    if m_plan and method in ('GET', 'HEAD'):
+        names = {m['email'].lower(): m.get('name') or m['email'].split('@')[0] for m in auth.members() if m.get('email')}
+        h = plan.partner_html(m_plan.group(1), names)
+        if not h:
+            return Resp(404, 'This link is turned off.', 'text/plain')
+        return Resp(200, h, headers=[('X-Robots-Tag', 'noindex'), ('Cache-Control', 'no-store'), ('Referrer-Policy', 'no-referrer')])
     m_p = re.fullmatch(r'/p/([a-z0-9-]{1,60})', path)
     if m_p and method in ('GET', 'HEAD'):
         return serve_page(m_p.group(1), user, env, p)
@@ -1150,6 +1210,8 @@ def route(env):
         return api_pages(env, path, method, p, user)
     if path == '/api/scouts' or path.startswith('/api/scouts/'):
         return api_scouts(env, path, method, p, user)
+    if path == '/api/plan':
+        return api_plan(env, path, method, p, user)
 
     if path == '/api/admin/import':
         if not user or user['role'] != 'owner' or method != 'POST' or not same_origin(env):

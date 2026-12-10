@@ -2,6 +2,15 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-10-testplan",
+   "date": "2026-12-10",
+   "tag": "new",
+   "t": "Test Plan: plan offer tests and share them with partners",
+   "d": "New Test Plan tab: offers go from Idea → Scheduled → Testing → Winner or Killed, with who runs it, start date, budget, kill rule and angle ideas. Cards move to Testing by themselves when the page goes live, and show spend and profit. Calendar view shows the weeks ahead. Admins can make a read-only partner link. In Offer Scout, press Add to Test Plan.",
+   "ru_t": "Test Plan: план тестов офферов и ссылка для партнёров",
+   "ru_d": "Новая вкладка Test Plan: офферы идут Idea → Scheduled → Testing → Winner или Killed, с баером, датой старта, бюджетом, правилом остановки и идеями углов. Карточка сама переходит в Testing, когда страница запущена, и показывает расход и прибыль. Есть календарь. Админ может сделать ссылку только для просмотра для партнёров. В Offer Scout есть кнопка Add to Test Plan."
+  },
+  {
    "id": "u-2026-12-10-vercel-connect",
    "date": "2026-12-10",
    "tag": "new",

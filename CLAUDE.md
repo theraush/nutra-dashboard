@@ -29,6 +29,11 @@ https://nutra-dashboard-taupe.vercel.app). Pushing to `main` deploys automatical
     per check). Table `scouts`. UI API `/api/scouts` (list/create) and `/api/scouts/<id>/recheck|archive|restore|stop|retry|delete`.
     "Start test" opens Pages → new page prefilled (url, name, network, buy links, notes = `scout.page_notes`) and links `scouts.page_id`.
     Style is square on purpose (Vlad: no pill/rounded buttons or badges); help panel EN/RU.
+  - `lib/plan.py` — **Test Plan** tab (sidebar, after Offer Scout): table `plan_items` (idea → scheduled → testing → winner | killed;
+    buyer, start date, budget, days, kill rule, angles). API `/api/plan` (GET; POST op create|update|delete|share). Buyers edit only items
+    assigned to/created by them; delete + share = admin. Auto: linked page published → testing; its offer archived → killed. Results from
+    the page's `offer_key` (snapshot / History summary). Partner link `/plan/<token>` (kv `private/plan_share` {token,on,money,who}), read-only
+    server-rendered. Offer Scout "Add to Test Plan"; card "Build the page →" prefills Pages and links `plan_id`.
   - `lib/history.py` — **History** tab: archiving a product pauses its active campaigns, sets `offers.status='archived'`
     (hidden everywhere) and freezes a summary in kv `history/<key>`. Restore sets it active again (ads stay paused).
   - `lib/abtest.py` — **copy A/B tests** on built pages: Claude writes version B (`/api/agent/<page>/variant`), `/p/<slug>`
