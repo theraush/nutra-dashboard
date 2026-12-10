@@ -2,6 +2,18 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-10-golive",
+   "date": "2026-12-10",
+   "tag": "new",
+   "t": "Tracking checklist before a page goes live",
+   "d": "A page can only go live with: Facebook Pixel, affiliate network, affiliate buy link, and a working postback (a sale or test already received from that network, or a tick that you set it up). Pages already live stay live.",
+   "ru_t": "Чек-лист трекинга перед запуском",
+   "ru_d": "Страницу можно опубликовать только если есть: Facebook Pixel, партнёрская сеть, партнёрская ссылка и постбэк (уже пришла продажа или тест из этой сети, или галочка, что постбэк настроен). Уже опубликованные страницы остаются живыми.",
+   "go": {
+    "tab": "pages"
+   }
+  },
+  {
    "id": "u-2026-12-10-pixel",
    "date": "2026-12-10",
    "tag": "new",

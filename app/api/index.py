@@ -123,6 +123,7 @@ def api_pages(env, path, method, p, user):
         team = [{'email': m['email'].lower(), 'name': m.get('name') or m['email'], 'role': auth.role_of(m)} for m in auth.members() if m.get('email')]
         return jresp({'ok': True, 'pages': [pages.public(r) for r in pages.list_pages()],
                       'team': [t for t in team if t['role'] in ('owner', 'admin', 'buyer')],
+                      'postback_networks': [r['network'] for r in db.q("select distinct network from events where network is not null and created_at > now() - interval '120 days'")],
                       'ready': {'claude': agent.configured(), 'images': images.configured(), 'higgsfield': images.hf_configured(),
                                 'image_models': (db.kv_data('_system/image_models') or {}).get('ids', [])[:3]}})
     if method != 'POST' or not same_origin(env):
@@ -316,6 +317,14 @@ def api_pages(env, path, method, p, user):
             agent.stop(row['session_id'])
         pages.fail(row, 'Stopped by ' + user['email'])
         return jresp({'ok': True, 'page': pages.public(pages.get(row['id']))})
+    if act == 'publish' and p.get('published'):
+        # Go-live checklist (Vlad, Dec 2026): nothing goes live without full tracking.
+        pub, net = pages.public(row), (row.get('input') or {}).get('network')
+        seen = bool(net) and bool(db.q1("select 1 as x from events where network = %s and created_at > now() - interval '120 days' limit 1", (net,)))
+        miss = [t for ok, t in ((row.get('pixel_id'), 'the Facebook Pixel (Ad account step)'), (net and net != 'other', 'the affiliate network (Buy link step)'),
+                                (pub.get('buy_url'), 'your affiliate link (Buy link step)'), (seen or p.get('postback_ok'), 'the network postback (Settings → Affiliate networks)')) if not ok]
+        if miss:
+            return jresp({'ok': False, 'error': 'Before going live, add ' + ', '.join(miss) + '.'}, 400)
     if act == 'publish':
         db.q('update pages set published = %s, updated_at = now() where id = %s', (bool(p.get('published')), row['id']))
         return jresp({'ok': True, 'page': pages.public(pages.get(row['id']))})

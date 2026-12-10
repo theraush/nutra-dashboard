@@ -2635,7 +2635,7 @@ if(location.hash==='#history')setTimeout(()=>{if(typeof switchTab==='function')s
 // ── Pages: Claude builds advertorials through the API; this tab starts builds, shows the countdown and the result ──
 (function(){
 const g=id=>document.getElementById(id),e=s=>esc(s==null?'':s);
-let list=[],ready={claude:true,images:true},openId=null,mode='list',timer=null,ups=[],view='desktop',canEdit=false,canWork=false,isAdm=false,team=[];
+let postbackNets=[],pbTick={},list=[],ready={claude:true,images:true},openId=null,mode='list',timer=null,ups=[],view='desktop',canEdit=false,canWork=false,isAdm=false,team=[];
 const pageOwn=p=>canWork&&(isAdm||(p.assigned_to||'').toLowerCase()===(me().email||'').toLowerCase());
 const ownerName=p=>{const em=(p.assigned_to||'').toLowerCase();const t=team.find(x=>x.email===em);return t?t.name:(em||'an admin');};
 const me=()=>window.NUTRA_ME||{};
@@ -2828,7 +2828,7 @@ const PS_WHAT=[['angle','✍️','Headline','The first line people read. Biggest
 const netBadge=p=>{const n=String((p.input||{}).network||'').toLowerCase();return`<span class="pg-net${n?'':' none'}" title="Affiliate network for this offer · change it in the Buy link step">${e(n?(NET_NAME[n]||n):'No network set')}</span>`;};
 const NET_NAME={jvzoo:'JVZoo',clickbank:'ClickBank',digistore:'Digistore24',buygoods:'BuyGoods',everflow:'Everflow',hwaffiliate:'H&W Affiliate',wealthpay:'WealthPay',other:'Other'};
 function psDone(p,k){switch(k){case'product':return!!p.has_content;case'audience':return!!(p.input&&p.input.audience);case'write':return!!p.has_content&&p.status!=='building'&&p.status!=='failed';
-  case'photo':return!!p.hero_image;case'link':return!!p.buy_url;case'ads':return!!p.offer_key;case'domain':return!!p.domain;case'publish':return!!p.published;}return false;}
+  case'photo':return!!p.hero_image;case'link':return!!p.buy_url;case'ads':return!!p.offer_key&&!!p.pixel_id;case'domain':return!!p.domain;case'publish':return!!p.published;}return false;}
 function psDefault(p){if(p.status==='building'||p.status==='failed')return'write';if(p.test&&p.test.state==='running')return'results';const n=PS_BUILD.find(b=>!psDone(p,b[0]));return n?n[0]:'publish';}
 function psStep(p){return stepOf[p.id]||(stepOf[p.id]=psDefault(p));}
 function audLabel(a){if(!a)return'';return[({women:'Women',men:'Men',both:'Men & women'})[a.gender]||'',a.age,a.country].filter(Boolean).join(' · ');}
@@ -2905,10 +2905,16 @@ ads:p=>{const A=psAcc.data,o=A&&p.offer_key?(A.offers||[]).find(x=>x.key===p.off
   <p class="nt-hint" style="margin:8px 0 0">Your own visits while signed in to the dashboard are not sent to Facebook.</p></div>
   ${psFoot('ads')}</section>`;},
 domain:p=>`<section class="card ps-card ps-slim">${psHead('domain','Your own address','One domain per product. Buy it, point it here, done.')}</section>${domainHtml(p)}<section class="card ps-card ps-slim">${psFoot('domain')}</section>`,
-publish:p=>{const st=domState[p.id]||{},url=p.domain?'https://'+p.domain+'/':location.origin+'/p/'+p.slug,ad=url+'?utm_content={{ad.id}}';
+publish:p=>{let ready=false;const st=domState[p.id]||{},url=p.domain?'https://'+p.domain+'/':location.origin+'/p/'+p.slug,ad=url+'?utm_content={{ad.id}}';
   return`<section class="card ps-card">${psHead('publish',p.published?'Your page is live':'Ready to go live?',p.published?'Anyone with the link sees the page. Use the ad link below.':'Check the list, then switch it on.')}
-  ${psCheck([[psDone(p,'write'),'Page written','write'],[!!p.hero_image,'Top photo picked','photo'],[!!p.buy_url,'Buy buttons use your affiliate link','link'],[!!p.domain,p.domain?'Domain: '+p.domain+(st.connected?' (connected)':''):'Own domain (optional)','domain']])}
-  ${canEdit?`<div class="ps-golive${p.published?' on':''}"><button type="button" class="ps-sw${p.published?' on':''}" data-pgact="${p.published?'unpublish':'publish'}" aria-label="${p.published?'Unpublish':'Publish'}"${p.has_content?'':' disabled'}></button><div><b>${p.published?'Live':'Not live'}</b><span>${p.published?'Click to take it offline':'Click to publish'}</span></div></div>`:''}
+  ${(()=>{const net=(p.input||{}).network,netOk=!!net&&net!=='other',nn=NET_NAME[net]||net||'network',seen=netOk&&postbackNets.includes(net),pbOk=seen||!!pbTick[p.id];
+    const req=[[!!p.pixel_id,p.pixel_id?'Facebook Pixel '+p.pixel_id:'Facebook Pixel added','ads'],[netOk,netOk?'Affiliate network: '+nn:'Affiliate network set','link'],[!!p.buy_url,'Buy buttons use your affiliate link','link']];
+    ready=req.every(x=>x[0])&&pbOk;
+    return`<div class="ps-eye" style="margin:0 0 6px">Tracking · required to go live</div>${psCheck(req)}
+    <ul class="ps-check"><li class="${pbOk?'ok':''}">${seen?`Postback from ${e(nn)} received`:`<label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-pbtick${pbTick[p.id]?' checked':''}${netOk?'':' disabled'} style="margin-top:3px"><span>I set up the ${e(nn)} postback <button type="button" class="nt-link" onclick="switchTab('settings')">Settings → Affiliate networks →</button><br><span class="nt-hint">No ${e(nn)} sale or test has reached the dashboard yet. Send a test if the network has one.</span></span></label>`}</li></ul>
+    <div class="ps-eye" style="margin:14px 0 6px">Page</div>`;})()}
+  ${psCheck([[psDone(p,'write'),'Page written','write'],[!!p.hero_image,'Top photo picked','photo'],[!!p.domain,p.domain?'Domain: '+p.domain+(st.connected?' (connected)':''):'Own domain (optional)','domain']])}
+  ${canEdit?`<div class="ps-golive${p.published?' on':''}"><button type="button" class="ps-sw${p.published?' on':''}" data-pgact="${p.published?'unpublish':'publish'}" aria-label="${p.published?'Unpublish':'Publish'}"${p.has_content&&(p.published||ready)?'':' disabled'}></button><div><b>${p.published?'Live':'Not live'}</b><span>${p.published?'Click to take it offline':ready?'Click to publish':'Finish the tracking checklist first'}</span></div></div>`:''}
   <label class="nt-f" style="margin-top:16px">Your ad link <span class="nt-hint">use it as the ad's website URL</span><div class="pg-link"><code>${e(ad)}</code><button type="button" class="nt-second" data-copy="${e(ad)}">Copy</button></div></label>${psFoot('publish')}</section>`;},
 test:p=>{const t=p.test;
   if(t)return`<section class="card ps-card ps-slim">${psHead('test',t.state==='running'?'A test is running':'Split test',t.state==='running'?'Half your visitors see A, half see B. Watch it in <b>Results</b>.':'')}${t.state==='running'?'<div class="nt-row"><button type="button" class="nt-primary" data-ps="results">See results →</button></div>':''}</section>${abHtml(p)}`;
@@ -2967,6 +2973,7 @@ async function psClick(ev){const T=s=>ev.target.closest(s);let x;
   if(x=T('[data-psaudp]')){const a=AUD_PRESETS[+x.dataset.psaudp];document.querySelectorAll('[data-psaudp]').forEach(b=>b.classList.toggle('sel',b===x));
     if(a&&a.gender){g('psAudG').value=a.gender;g('psAudA').value=a.age;g('psAudC').value=a.country;g('psAudN').value=a.notes;}else if(g('psAudN')){g('psAudN').value='';g('psAudN').focus();}
     const sv=document.querySelector('[data-psaud]');if(sv){sv.dataset.psaud=x.dataset.psaudp;sv.className='nt-primary';}return true;}
+  if(x=T('[data-pbtick]')){pbTick[p.id]=x.checked;g('pgDetail').dataset.sig='';const sh=g('psShell');if(sh)sh.dataset.id='';render();return true;}
   if(x=T('[data-pspixel]')){const rm=x.dataset.pspixel==='remove',v=rm?'':((g('psPixel')||{}).value||'').replace(/\D/g,'');if(!rm&&!v){toast('Paste the Pixel ID first');return true;}x.disabled=true;
     try{const j=await api('/api/pages/'+p.id+'/pixel',{pixel_id:v});Object.assign(p,j.page);toast(rm?'Pixel removed':'Pixel saved. It fires on the live page.');}catch(err){toast(err.message);x.disabled=false;}g('pgDetail').dataset.sig='';const sh=g('psShell');if(sh)sh.dataset.id='';render();return true;}
   if(x=T('[data-psnet]')){const v=(g('psNet')||{}).value;if(!v){toast('Pick a network');return true;}x.disabled=true;try{const j=await api('/api/pages/'+p.id+'/network',{network:v});Object.assign(p,j.page);toast('Network saved: '+(NET_NAME[v]||v));}catch(err){toast(err.message);}g('pgDetail').dataset.sig='';const sh=g('psShell');if(sh)sh.dataset.id='';render();return true;}
@@ -3024,7 +3031,7 @@ function render(){canEdit=canWork;if(mode==='list'){g('pgList').hidden=false;g('
   const box=g('heroBox');
   if(hadFrame&&box&&g('pgDetail').dataset.sig===sig){if(box.dataset.sig!==hsig){const f=document.activeElement&&document.activeElement.id==='heroBrief';box.innerHTML=heroInner(p);box.dataset.sig=hsig;if(f&&g('heroBrief'))g('heroBrief').focus();}return;}
   g('pgDetail').dataset.sig=sig;g('pgDetail').innerHTML=detailHtml(p);if(g('heroBox'))g('heroBox').dataset.sig=hsig;if(keep&&g('pgChanges'))g('pgChanges').value=keep;}
-async function load(){try{const j=await api('/api/pages');list=j.pages||[];ready=j.ready||ready;team=j.team||team;}catch(err){g('pgSetup').hidden=false;g('pgSetup').textContent='Pages could not load: '+err.message;}}
+async function load(){try{const j=await api('/api/pages');list=j.pages||[];ready=j.ready||ready;team=j.team||team;postbackNets=j.postback_networks||postbackNets;}catch(err){g('pgSetup').hidden=false;g('pgSetup').textContent='Pages could not load: '+err.message;}}
 async function refreshOpen(){if(mode!=='detail'||!openId)return;try{const j=await api('/api/pages/'+openId+'/status',{});const i=list.findIndex(x=>x.id===openId);if(i>=0)list[i]=j.page;else list.unshift(j.page);}catch(err){}}
 async function tick(){if(typeof activeTab==='undefined'||activeTab!=='pages')return;if(mode==='detail')await refreshOpen();else if(mode==='list')await load();if(mode!=='new')render();}
 function heroBusyOpen(){const p=mode==='detail'&&list.find(x=>x.id===openId);return!!(p&&p.hero_job&&p.hero_job.state==='building');}
@@ -3049,7 +3056,7 @@ async function ab(btn){const p=list.find(x=>x.id===openId);if(!p)return;const op
   catch(err){toast(err.message);btn.disabled=false;}g('pgDetail').dataset.sig='';render();}
 async function act(a){const p=list.find(x=>x.id===openId);if(!p)return;
   try{if(a==='changes'){const t=(g('pgChanges').value||'').trim();if(t.length<3){toast('Write what should change');return;}const j=await api('/api/pages/'+p.id+'/changes',{text:t});Object.assign(p,j.page);toast('Sent. Claude is on it.');}
-  else if(a==='publish'||a==='unpublish'){const j=await api('/api/pages/'+p.id+'/publish',{published:a==='publish'});Object.assign(p,j.page);toast(a==='publish'?'Published':'Unpublished');}
+  else if(a==='publish'||a==='unpublish'){const j=await api('/api/pages/'+p.id+'/publish',{published:a==='publish',postback_ok:!!pbTick[p.id]});Object.assign(p,j.page);toast(a==='publish'?'Published':'Unpublished');}
   else if(a==='retry'){const j=await api('/api/pages/'+p.id+'/retry',{});list=list.filter(x=>x.id!==p.id);list.unshift(j.page);openId=j.page.id;toast('Started again');}
   else if(a==='stop'||a==='delete'){const b=document.querySelector(`[data-pgact="${a}"]`);if(b&&b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent=a==='stop'?'Click again to stop':'Click again to delete for good';return;}
     if(a==='stop'){const j=await api('/api/pages/'+p.id+'/stop',{});Object.assign(p,j.page);}else{await api('/api/pages/'+p.id+'/delete',{});list=list.filter(x=>x.id!==p.id);mode='list';toast('Deleted');}}
