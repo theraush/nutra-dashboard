@@ -45,6 +45,10 @@ def model():
 def ensure(system_prompt, key='_system/page_agent', name='NUTRA page builder', env_name='nutra-page-builder'):
     """Create (once) an agent and its cloud environment; ids are kept in kv <key> (page builder: _system/page_agent)."""
     st = db.kv_data(key) or {}
+    # A new ANTHROPIC_API_KEY can belong to another workspace where the saved agent/environment don't exist: start fresh.
+    fp = hashlib.sha256((os.environ.get('ANTHROPIC_API_KEY') or '').encode()).hexdigest()[:12]
+    if st.get('key_fp') != fp:
+        st = {'key_fp': fp}
     want = {'version': AGENT_VERSION, 'model': model(), 'prompt_hash': hashlib.sha256(system_prompt.encode()).hexdigest()[:16]}
     if not st.get('environment_id'):
         env = call('POST', '/environments', {'name': env_name, 'config': {'type': 'cloud', 'networking': {'type': 'unrestricted'}}})
@@ -75,6 +79,18 @@ def start_session(system_prompt, title, text, page_id, budget_cents=None, agent=
     try:
         return call('POST', '/sessions', body)
     except AgentError as e:
+        if ' 404' in str(e) and 'not found' in str(e).lower():  # agent/environment deleted or from another workspace: rebuild once
+            k = (agent or {}).get('key', '_system/page_agent')
+            db.kv_set(k, {'key_fp': (db.kv_data(k) or {}).get('key_fp')})
+            st = ensure(system_prompt, **(agent or {}))
+            body.update({'agent': st['agent_id'], 'environment_id': st['environment_id']})
+            try:
+                return call('POST', '/sessions', body)
+            except AgentError as e2:
+                if 'budget' not in str(e2).lower():
+                    raise
+                body.pop('budget', None)
+                return call('POST', '/sessions', body)
         if 'budget' in str(e).lower():  # budgets need list-priced models; run uncapped rather than fail
             body.pop('budget', None)
             return call('POST', '/sessions', body)

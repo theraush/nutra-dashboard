@@ -538,13 +538,16 @@ def check(row):
     db.q('update pages set checked_at = now() where id = %s', (row['id'],))
     started = row.get('started_at') or now()
     delivered = row.get('delivered_at') and row['delivered_at'] >= started
+    gone = False
     try:
         s = agent.session(row['session_id'])
-    except Exception:
-        s = None
+    except Exception as e:
+        s, gone = None, ' 404' in str(e)  # 404 = the session no longer exists (not just a network blip)
     if s is None or (delivered and (now() - row['delivered_at']).total_seconds() > 15 * 60):
         if delivered:  # the page is in; Claude's session is gone or its last check is taking too long
             finish(row)
+        elif gone and (now() - started).total_seconds() > 300:  # session gone (e.g. new API key) and nothing came in
+            db.q("update pages set status = 'failed', error = 'Claude lost this build. Press Try again.', finished_at = now() where id = %s and status = 'building'", (row['id'],))
         return get(row['id'])
     status = s.get('status') or ''
     if status in ('idle', 'terminated') and delivered:

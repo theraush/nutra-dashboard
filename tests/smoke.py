@@ -117,5 +117,36 @@ print(('ok   ' if got == want else 'FAIL ') + f'H&W events stored as {got}')
 if got != want:
     FAIL.append('H&W postback rows')
 
+# ---------- Claude agent: new API key / missing agent rebuilds itself ----------
+import importlib
+ag = importlib.import_module('lib.agent')
+made = []
+def fake_call(method, path, body=None, timeout=60):
+    if path == '/environments':
+        made.append('env'); return {'id': f'env_new{len(made)}'}
+    if path == '/agents':
+        made.append('agent'); return {'id': f'agent_new{len(made)}'}
+    if path == '/sessions':
+        if body['agent'] == 'agent_gone':
+            raise ag.AgentError('Anthropic API 404: Agent not found: agent_gone')
+        return {'id': 'sesn_ok', 'agent': body['agent']}
+    return {}
+real_call, ag.call = ag.call, fake_call
+os.environ['ANTHROPIC_API_KEY'] = 'smoke-key-A'
+db.kv_set('_system/smoke_agent', {'agent_id': 'agent_old', 'environment_id': 'env_old', 'key_fp': 'other-workspace'})
+st = ag.ensure('prompt', key='_system/smoke_agent', name='x', env_name='y')
+ok1 = st['agent_id'] != 'agent_old' and st['environment_id'] != 'env_old'
+print(('ok   ' if ok1 else 'FAIL ') + 'new API key -> agent and environment rebuilt')
+if not ok1: FAIL.append('agent rebuild on new key')
+st = db.kv_data('_system/smoke_agent'); st['agent_id'] = 'agent_gone'; db.kv_set('_system/smoke_agent', st)
+try:
+    s2 = ag.start_session('prompt', 't', 'hi', 'pg_x', agent={'key': '_system/smoke_agent', 'name': 'x', 'env_name': 'y'})
+    ok2 = s2['id'] == 'sesn_ok' and s2['agent'] != 'agent_gone'
+except Exception as e:  # noqa: BLE001
+    ok2 = False; print('   ', e)
+print(('ok   ' if ok2 else 'FAIL ') + 'agent not found (404) -> rebuilt once and session started')
+if not ok2: FAIL.append('agent 404 rebuild')
+ag.call = real_call
+
 print(f"\n{'FAILED: ' + ', '.join(FAIL) if FAIL else 'All smoke checks passed'}")
 sys.exit(1 if FAIL else 0)

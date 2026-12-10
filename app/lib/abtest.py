@@ -132,9 +132,12 @@ def check_building(row):
         return row
     try:
         created = datetime.datetime.fromisoformat(t['created_at'].replace('Z', '+00:00'))
-        st = agent.session(t['session_id']).get('status') or ''
     except Exception:
         return row
+    try:
+        st = agent.session(t['session_id']).get('status') or ''
+    except Exception:
+        st = ''  # session gone (e.g. new API key): let the timeout below still end it
     age = (now() - created).total_seconds()
     if (st in ('idle', 'terminated') and age > 120) or age > 45 * 60:
         t.update({'state': 'failed', 'error': (agent.last_words(t['session_id']) or 'Claude stopped before writing version B.')[:400]})

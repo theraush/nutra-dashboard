@@ -2,6 +2,15 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-10-agentfix",
+   "date": "2026-12-10",
+   "tag": "fix",
+   "t": "Claude works again after the API key change",
+   "d": "After a new Claude key, the dashboard now sets up its Claude helpers again by itself, so Offer Scout, page builds, photos and A/B tests start normally. Press Try again on offers that failed.",
+   "ru_t": "Claude снова работает после смены ключа",
+   "ru_d": "После смены ключа Claude дашборд сам заново настраивает помощников Claude: Offer Scout, страницы, фото и A/B тесты запускаются нормально. На офферах с ошибкой нажми Try again."
+  },
+  {
    "id": "u-2026-12-10-team",
    "date": "2026-12-10",
    "tag": "new",

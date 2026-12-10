@@ -124,9 +124,12 @@ def check(row):
         return row
     try:
         started = datetime.datetime.fromisoformat(j['started_at'].replace('Z', '+00:00'))
-        st = agent.session(j['session_id']).get('status') or ''
     except Exception:
         return row
+    try:
+        st = agent.session(j['session_id']).get('status') or ''
+    except Exception:
+        st = ''  # session gone (e.g. new API key): let the timeout below still end the job
     age = (datetime.datetime.now(datetime.timezone.utc) - started).total_seconds()
     made = len(row.get('hero_options') or []) - int(j.get('before') or 0)
     if (st in ('idle', 'terminated') and age > 120) or age > 40 * 60:
