@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test Plan · mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EFEFEF;--surface:#FAFAFA;--card:#fff;--fg:#111;--fg2:#555;--fg3:#8a8a8a;--border:#E3E3E3;--blue:#2563EB;--green:#16A34A;--red:#DC2626;--amber:#B45309}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 Inter,system-ui,sans-serif}
+.shell{display:flex;min-height:100vh}
+.side{width:230px;flex:none;padding:20px 14px;display:flex;flex-direction:column;gap:2px}
+.logo{font-weight:800;letter-spacing:.04em;margin:0 8px 18px}
+.nav{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--fg2);font-weight:500}
+.nav.on{background:#111;color:#fff}
+.main{flex:1;min-width:0;padding:28px 32px 60px}
+.mock{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:#FEF3C7;color:#92400E;border:1px solid #FDE68A;padding:3px 7px;border-radius:4px;margin-bottom:10px}
+h1{font-size:44px;letter-spacing:-.03em;margin:0;line-height:1.05}
+.sub{color:var(--fg3);margin:6px 0 18px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;padding:8px 14px;font:inherit;font-weight:500;color:var(--fg2);cursor:pointer}
+.seg button.on{background:#111;color:#fff}
+.btn{border:1px solid var(--border);background:var(--card);padding:8px 14px;border-radius:6px;font:inherit;font-weight:600;cursor:pointer}
+.btn.pri{background:#111;color:#fff;border-color:#111}
+.sp{flex:1}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font-size:26px;letter-spacing:-.02em}.kpi span{color:var(--fg3);font-size:12.5px}
+.board{display:grid;grid-template-columns:repeat(5,minmax(220px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}
+.col{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px;min-width:0}
+.col h3{margin:0 0 10px;font-size:13px;display:flex;justify-content:space-between;color:var(--fg2);text-transform:uppercase;letter-spacing:.05em}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;cursor:pointer}
+.card:hover{border-color:#bbb}
+.card .t{font-weight:600;margin-bottom:6px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.tag{font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:2px 6px;border-radius:4px;border:1px solid}
+.net{background:#EEF2FF;color:#3730A3;border-color:#C7D2FE}
+.sc{background:#F0FDF4;color:#166534;border-color:#BBF7D0}.sc.mid{background:#FFFBEB;color:#92400E;border-color:#FDE68A}
+.who{background:#F5F5F5;color:#444;border-color:#E5E5E5}
+.meta{font-size:12.5px;color:var(--fg2)}
+.res{margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:12.5px;display:flex;justify-content:space-between}
+.pos{color:var(--green);font-weight:700}.neg{color:var(--red);font-weight:700}
+.add{border:1px dashed #ccc;border-radius:10px;padding:10px;text-align:center;color:var(--fg3);font-weight:500;cursor:pointer}
+.auto{font-size:11.5px;color:var(--blue);margin-top:6px}
+/* calendar */
+.cal{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;overflow-x:auto}
+.cal table{border-collapse:collapse;width:100%;min-width:760px;table-layout:fixed}
+.cal th{font-size:12px;color:var(--fg3);text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:6px 8px;border-bottom:1px solid var(--border)}
+.cal td{padding:8px;border-bottom:1px solid var(--border);vertical-align:middle}
+.lane{position:relative;height:30px}
+.blk{position:absolute;top:3px;height:24px;border-radius:5px;font-size:11.5px;font-weight:600;color:#fff;padding:3px 8px;white-space:nowrap;overflow:hidden}
+.b-test{background:#2563EB}.b-sch{background:#94A3B8}.b-win{background:#16A34A}.b-kill{background:#DC2626}
+.today{position:absolute;top:0;bottom:0;width:2px;background:#111}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.25)}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:440px;max-width:100%;background:#fff;padding:24px;overflow:auto;box-shadow:-10px 0 40px rgba(0,0,0,.15)}
+.drawer h2{margin:0 0 4px;font-size:22px}
+.f{display:block;margin:12px 0;font-weight:600;font-size:13px}
+.f input,.f select,.f textarea{display:block;width:100%;margin-top:5px;border:1px solid var(--border);border-radius:6px;padding:9px 10px;font:inherit;font-weight:400;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ideas li{margin:4px 0}
+/* partner */
+.partner{max-width:900px;margin:0 auto}
+.pbanner{background:#111;color:#fff;border-radius:14px;padding:18px 22px;margin-bottom:16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.pbanner small{color:#bbb}
+.plist{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.pitem{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border);align-items:center}
+.pitem:last-child{border-bottom:0}.pitem .h{font-size:12px;color:var(--fg3);text-transform:uppercase;letter-spacing:.05em}
+.st{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:3px 7px;border-radius:4px;display:inline-block}
+.st.t{background:#DBEAFE;color:#1D4ED8}.st.s{background:#F1F5F9;color:#475569}.st.w{background:#DCFCE7;color:#166534}.st.k{background:#FEE2E2;color:#991B1B}.st.i{background:#FEF3C7;color:#92400E}
+.share{background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.share code{background:#F5F5F5;padding:5px 8px;border-radius:5px;font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[hidden]{display:none!important}
+@media(max-width:860px){.side{display:none}.main{padding:18px 16px 60px}h1{font-size:34px}.kpis{grid-template-columns:repeat(2,1fr)}.pitem{grid-template-columns:1fr 1fr}.board{grid-template-columns:repeat(5,80vw)}}
+</style></head><body>
+<div class="shell">
+<aside class="side"><div class="logo">NUTRA</div>
+<div class="nav">Home</div><div class="nav">Budgets</div><div class="nav">Offer Scout</div><div class="nav on">Test Plan</div><div class="nav">Pages</div><div class="nav">Ad accounts</div><div class="nav">History</div></aside>
+<main class="main">
+<div class="mock">Mockup · not live</div>
+<h1>Test Plan</h1>
+<div class="sub">What we're testing, who runs it, when, and how it went.</div>
+<div class="bar">
+  <div class="seg" id="views"><button class="on" data-v="board">Board</button><button data-v="cal">Calendar</button><button data-v="partner">Partner view</button></div>
+  <span class="sp"></span>
+  <select class="btn" style="font-weight:500"><option>Everyone</option><option>Alex</option><option>Evhenii</option></select>
+  <button class="btn" data-v2="partner">Share with partners</button>
+  <button class="btn pri" id="addBtn">+ Add offer</button>
+</div>
+
+<section id="v-board">
+  <div class="kpis">
+    <div class="kpi"><b>11</b><span>offers in the plan</span></div>
+    <div class="kpi"><b>3</b><span>testing now</span></div>
+    <div class="kpi"><b>2 of 6</b><span>tests won (33%)</span></div>
+    <div class="kpi"><b>$2,350</b><span>test budget this month</span></div>
+  </div>
+  <div class="board">
+    <div class="col"><h3>💡 Ideas <span>4</span></h3>
+      <div class="card" data-open><div class="t">Lymph Flow drops</div><div class="row"><span class="tag net">ClickBank</span><span class="tag sc mid">Scout 65</span></div><div class="meta">$176 / sale · idea: "the swelling nobody talks about"</div></div>
+      <div class="card" data-open><div class="t">Night Sugar Balance</div><div class="row"><span class="tag net">H&amp;W</span><span class="tag sc">Scout 82</span></div><div class="meta">$92 / sale · 3 angle ideas</div></div>
+      <div class="card" data-open><div class="t">Knee Relief Patch</div><div class="row"><span class="tag net">H&amp;W</span><span class="tag who">Not scored</span></div><div class="meta">From partner · needs Scout</div></div>
+      <div class="add" id="addBtn2">+ Add idea</div>
+      <div class="auto">or "Add to plan" from Offer Scout</div>
+    </div>
+    <div class="col"><h3>📅 Scheduled <span>3</span></h3>
+      <div class="card" data-open><div class="t">ROAR Lion's Mane</div><div class="row"><span class="tag net">ClickBank</span><span class="tag who">Alex</span></div><div class="meta">Starts <b>Mon 14 Dec</b> · $300 · 5 days</div></div>
+      <div class="card" data-open><div class="t">Prostate Calm</div><div class="row"><span class="tag net">H&amp;W</span><span class="tag who">Evhenii</span></div><div class="meta">Starts <b>Wed 16 Dec</b> · $250 · 5 days</div></div>
+      <div class="card" data-open><div class="t">Joint Flex 7</div><div class="row"><span class="tag net">H&amp;W</span><span class="tag who">Alex</span></div><div class="meta">Starts <b>Mon 21 Dec</b> · $300 · 7 days</div></div>
+    </div>
+    <div class="col"><h3>🧪 Testing <span>3</span></h3>
+      <div class="card" data-open><div class="t">VigorBoost</div><div class="row"><span class="tag net">H&amp;W</span><span class="tag who">Evhenii</span></div><div class="meta">Day 3 of 5 · $142 of $250</div><div class="res"><span>2 sales · $184</span><span class="pos">+$42</span></div></div>
+      <div class="card" data-open><div class="t">Brain Support</div><div class="row"><span class="tag net">ClickBank</span><span class="tag who">Alex</span></div><div class="meta">Day 4 of 5 · $210 of $300</div><div class="res"><span>1 sale · $54</span><span class="neg">−$156</span></div></div>
+      <div class="card" data-open><div class="t">GlowLift Jelly</div><div class="row"><span class="tag net">H&amp;W</span><span class="tag who">Alex</span></div><div class="meta">Day 1 of 5 · $38 of $250</div><div class="res"><span>0 sales</span><span class="neg">−$38</span></div></div>
+      <div class="auto">Moves here when a page goes live</div>
+    </div>
+    <div class="col"><h3>✅ Winner <span>2</span></h3>
+      <div class="card" data-open><div class="t">Synaptril</div><div class="row"><span class="tag net">JVZoo</span><span class="tag who">Alex</span></div><div class="meta">Scaling · ROAS 1.6×</div><div class="res"><span>31 sales</span><span class="pos">+$1,840</span></div></div>
+      <div class="card" data-open><div class="t">Matsato Knife</div><div class="row"><span class="tag net">ClickBank</span><span class="tag who">Evhenii</span></div><div class="meta">Scaling · ROAS 1.3×</div><div class="res"><span>12 sales</span><span class="pos">+$390</span></div></div>
+    </div>
+    <div class="col"><h3>❌ Killed <span>4</span></h3>
+      <div class="card" data-open><div class="t">NeuroSharp</div><div class="row"><span class="tag net">JVZoo</span><span class="tag who">Evhenii</span></div><div class="meta">Why: CTR ok, no checkouts</div><div class="res"><span>$300 spent</span><span class="neg">−$300</span></div></div>
+      <div class="card" data-open><div class="t">Glpatches</div><div class="row"><span class="tag net">JVZoo</span><span class="tag who">Alex</span></div><div class="meta">Why: ads rejected</div><div class="res"><span>$120 spent</span><span class="neg">−$120</span></div></div>
+      <div class="auto">Moves here when archived</div>
+    </div>
+  </div>
+</section>
+
+<section id="v-cal" hidden>
+  <div class="cal"><table>
+    <thead><tr><th style="width:200px">Offer</th><th>Dec 7</th><th>Dec 14</th><th>Dec 21</th><th>Dec 28</th></tr></thead>
+    <tbody id="calRows"></tbody></table>
+    <div class="row" style="margin-top:12px"><span class="tag" style="background:#94A3B8;color:#fff;border-color:#94A3B8">Scheduled</span><span class="tag" style="background:#2563EB;color:#fff;border-color:#2563EB">Testing</span><span class="tag" style="background:#16A34A;color:#fff;border-color:#16A34A">Winner</span><span class="tag" style="background:#DC2626;color:#fff;border-color:#DC2626">Killed</span></div>
+  </div>
+</section>
+
+<section id="v-partner" hidden><div class="partner">
+  <div class="share"><b>Partner link</b><code>https://nutra.palmtreemedia.co/plan/7Kq2-xV9m</code><button class="btn">Copy</button><label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" checked> Show money</label><label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox"> Show who runs it</label><button class="btn">Turn off link</button></div>
+  <div class="pbanner"><div><b style="font-size:18px">Palm Tree Media · Offer test plan</b><br><small>Read-only · updated automatically · Dec 10, 2026</small></div><div><b>2 winners</b> <small>of 6 finished tests</small></div></div>
+  <div class="plist">
+    <div class="pitem"><span class="h">Offer</span><span class="h">Status</span><span class="h">When</span><span class="h">Result</span></div>
+    <div class="pitem"><b>VigorBoost</b><span><span class="st t">Testing</span></span><span>Dec 8 – 13</span><span class="pos">+$42</span></div>
+    <div class="pitem"><b>Brain Support</b><span><span class="st t">Testing</span></span><span>Dec 6 – 11</span><span class="neg">−$156</span></div>
+    <div class="pitem"><b>ROAR Lion's Mane</b><span><span class="st s">Scheduled</span></span><span>Dec 14 – 19</span><span>—</span></div>
+    <div class="pitem"><b>Prostate Calm</b><span><span class="st s">Scheduled</span></span><span>Dec 16 – 21</span><span>—</span></div>
+    <div class="pitem"><b>Synaptril</b><span><span class="st w">Winner</span></span><span>Nov 3 – 10</span><span class="pos">+$1,840</span></div>
+    <div class="pitem"><b>NeuroSharp</b><span><span class="st k">Killed</span></span><span>Nov 4 – 9</span><span class="neg">−$300</span></div>
+    <div class="pitem"><b>Night Sugar Balance</b><span><span class="st i">Idea</span></span><span>—</span><span>—</span></div>
+  </div>
+  <p class="sub" style="margin-top:10px">Partners see only this page: no login, no ad accounts, no settings.</p>
+</div></section>
+</main></div>
+
+<div id="dr" hidden><div class="scrim" data-close></div><div class="drawer">
+  <div style="display:flex;justify-content:space-between;align-items:center"><span class="mock" style="margin:0">Offer card</span><button class="btn" data-close>Close</button></div>
+  <h2 style="margin-top:12px">ROAR Lion's Mane</h2><div class="sub" style="margin:0 0 8px">ClickBank · $37 / sale · Scout 65 (Conditions) <a href="#" style="color:var(--blue)">report →</a></div>
+  <label class="f">Status<select><option>Ideas</option><option selected>Scheduled</option><option>Testing</option><option>Winner</option><option>Killed</option></select></label>
+  <div class="two"><label class="f">Media buyer<select><option selected>Alex</option><option>Evhenii</option></select></label><label class="f">Start date<input type="date" value="2026-12-14"></label></div>
+  <div class="two"><label class="f">Test budget<input value="$300"></label><label class="f">Days<input value="5"></label></div>
+  <label class="f">Kill rule<input value="No sale after $150, or CTR under 0.8% after 2,000 impressions"></label>
+  <label class="f">Angle ideas<textarea rows="4">1. "Doctor's brain fog test" (women 55+)
+2. Memory slip story: forgot the grandkid's name
+3. Hormozi offer: 90-day guarantee up front</textarea></label>
+  <label class="f">Notes<textarea rows="2">Affiliate manager: 0.2% refunds, approve creatives first.</textarea></label>
+  <div style="display:flex;gap:8px;margin-top:14px"><button class="btn pri">Save</button><button class="btn">Build the page →</button></div>
+</div></div>
+
+<script>
+const rows=[["VigorBoost","b-test",1.2,0.9,"Evhenii · day 3"],["Brain Support","b-test",0.85,0.9,"Alex · day 4"],["GlowLift Jelly","b-test",1.35,0.8,"Alex · day 1"],["ROAR Lion's Mane","b-sch",2,0.8,"Alex"],["Prostate Calm","b-sch",2.3,0.8,"Evhenii"],["Joint Flex 7","b-sch",3,1,"Alex"],["Synaptril","b-win",0,0.7,"Winner · scaling"],["NeuroSharp","b-kill",0,0.6,"Killed"]];
+document.getElementById('calRows').innerHTML=rows.map(r=>`<tr><td><b>${r[0]}</b></td><td colspan="4"><div class="lane"><div class="today" style="left:${(1.43/4*100).toFixed(1)}%"></div><div class="blk ${r[1]}" style="left:${(r[2]/4*100).toFixed(1)}%;width:${(r[3]/4*100).toFixed(1)}%">${r[4]}</div></div></td></tr>`).join('');
+const show=v=>{['board','cal','partner'].forEach(x=>document.getElementById('v-'+x).hidden=x!==v);document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-v],[data-v2]');if(b){show(b.dataset.v||b.dataset.v2);return;}
+ if(e.target.closest('[data-open],#addBtn,#addBtn2')){document.getElementById('dr').hidden=false;return;}
+ if(e.target.closest('[data-close]'))document.getElementById('dr').hidden=true;});
+</script>
+</body></html>
