@@ -79,6 +79,10 @@ https://nutra-dashboard-taupe.vercel.app). Pushing to `main` deploys automatical
   they forward clicks and JVZoo postbacks to `https://nutra.palmtreemedia.co/api/public/postback`.
 
 ## Working on it
+- **Before every push (Vlad, Dec 2026): (1) run `tests/smoke.py` against a local throwaway Postgres — it calls every screen/API for
+  every role and fails on any server error; add a line to it for every new endpoint or SQL query; (2) launch a separate reviewer
+  agent on the diff (SQL columns exist, imports, JS scope, nothing that blocks users) and fix what it finds.** CI (`.github/workflows/smoke.yml`)
+  runs the same checks on every push; a red X on GitHub means something broke — fix it right away.
 - Test locally against a throwaway Postgres: `DATABASE_URL=... OWNER_EMAIL=... python -c "..."` with `wsgiref`
   serving `api/index.py:app`; mock `lib.meta` functions instead of calling Meta.
 - Check pages at phone width (390px) too — no horizontal scroll.

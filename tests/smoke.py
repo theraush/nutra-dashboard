@@ -1,0 +1,106 @@
+"""Smoke test against a REAL Postgres: every main screen/API for every role must answer without a server error.
+
+Run:  DATABASE_URL=postgresql://... python3 tests/smoke.py      (CI runs it on every push: .github/workflows/smoke.yml)
+It creates its own tables/rows in that database, so point it at a throwaway database, never production.
+Outside calls (Meta, Claude, OpenAI, Gethookd, RDAP) are replaced with stubs."""
+import io, json, os, sys
+
+os.environ.setdefault('OWNER_EMAIL', 'owner@test.local')
+assert 'neon' not in os.environ.get('DATABASE_URL', ''), 'Use a throwaway database, not production'
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'app'))
+
+from lib import db, auth, meta  # noqa: E402
+
+# stub everything that would leave the machine
+for name in dir(meta):
+    if name in ('accounts_for',):
+        setattr(meta, name, lambda *a, **k: [])
+meta.pause = lambda *a, **k: None
+from lib import agent  # noqa: E402
+agent.configured = lambda: False
+
+from api import index  # noqa: E402
+from lib import pages, accounts, scout  # noqa: E402
+
+FAIL = []
+
+
+def call(email, method, path, body=None, host='localhost', query=''):
+    raw = json.dumps(body or {}).encode()
+    env = {'REQUEST_METHOD': method, 'PATH_INFO': path, 'QUERY_STRING': query, 'HTTP_HOST': host, 'SERVER_NAME': host, 'SERVER_PORT': '80',
+           'wsgi.input': io.BytesIO(raw), 'CONTENT_LENGTH': str(len(raw)), 'CONTENT_TYPE': 'application/json',
+           'HTTP_ORIGIN': 'http://' + host, 'wsgi.url_scheme': 'http'}
+    if email:
+        env['HTTP_COOKIE'] = f"{auth.COOKIE}={auth.make_cookie(email)}"
+    out = {}
+    def sr(st, h, *a):
+        out['st'] = int(st.split()[0])
+    try:
+        b = b''.join(index.app(env, sr))
+    except Exception as e:  # noqa: BLE001
+        return 599, f'crash: {e!r}'
+    return out.get('st', 0), b.decode('utf-8', 'replace')
+
+
+def check(label, status, body, ok=(200,)):
+    bad = status >= 500 or (body.startswith('{') and 'Server error' in body) or (ok and status not in ok)
+    print(('FAIL ' if bad else 'ok   ') + f'{status} {label}' + (f'  -> {body[:200]}' if bad else ''))
+    if bad:
+        FAIL.append(label)
+
+
+# ---------- seed ----------
+db.conn()
+people = [('owner@test.local', 'editor'), ('admin@test.local', 'admin'), ('buyer@test.local', 'buyer'), ('viewer@test.local', 'viewer')]
+for i, (em, role) in enumerate(people):
+    db.kv_set(f'team/smoke{i}', {'name': em.split('@')[0].title(), 'email': em, 'role': role, 'pwHash': auth.hash_pw('smoke-password-1')})
+pages.setup()
+accounts.setup()
+try:
+    scout.setup()
+except Exception:  # noqa: BLE001
+    pass
+db.q("delete from pages where id like 'pg_smoke%'")
+db.q("""insert into pages (id, slug, kind, name, status, input, content, published, created_by, assigned_to)
+        values ('pg_smoketest01', 'smoke-page', 'info', 'Smoke page', 'done', %s, %s, true, 'buyer@test.local', 'buyer@test.local')""",
+     (db.J({'network': 'hwaffiliate', 'url': 'https://example.com/p'}), db.J({'header': {'h1': 'Smoke headline'}})))
+db.q("""insert into events (network, event, transaction_id, commission, utm_content) values ('hwaffiliate', 'purchase', 'smoke-1', 10, '123')
+        on conflict do nothing""")
+
+roles = [e for e, _ in people]
+# ---------- every role: main GET screens ----------
+for em in roles:
+    who = em.split('@')[0]
+    for path in ('/', '/api/health', '/api/pages', '/api/scouts', '/api/history', '/api/updates', '/api/guide'):
+        st, b = call(em, 'GET', path)
+        check(f'{who} GET {path}', st, b, ok=(200, 403))
+    st, b = call(em, 'POST', '/api/db', {'op': 'all'})
+    check(f'{who} POST /api/db all', st, b)
+    st, b = call(em, 'GET', '/api/accounts')
+    check(f'{who} GET /api/accounts', st, b, ok=(200, 403))
+    st, b = call(em, 'GET', '/api/activity')
+    check(f'{who} GET /api/activity', st, b, ok=(200, 403))
+
+# ---------- page actions (owner + the buyer who owns it) ----------
+for em in ('owner@test.local', 'buyer@test.local'):
+    who = em.split('@')[0]
+    for act, body, ok in (('network', {'network': 'hwaffiliate'}, (200,)), ('pixel', {'pixel_id': '1234567890123456'}, (200,)),
+                          ('publish', {'published': True, 'postback_ok': True}, (200, 400)), ('publish', {'published': False}, (200,))):
+        st, b = call(em, 'POST', f'/api/pages/pg_smoketest01/{act}', body)
+        check(f'{who} POST page {act}', st, b, ok=ok)
+st, b = call('owner@test.local', 'POST', '/api/pages/pg_smoketest01/assign', {'email': 'buyer@test.local'})
+check('owner assign page', st, b)
+st, b = call('owner@test.local', 'POST', '/api/pages/pg_smoketest01/publish', {'published': True, 'postback_ok': True})
+check('owner publish (checklist)', st, b, ok=(200, 400))
+
+# ---------- public page + postback ----------
+db.q("update pages set published = true, pixel_id = '1234567890123456' where id = 'pg_smoketest01'")
+st, b = call(None, 'GET', '/p/smoke-page')
+check('public GET /p/smoke-page', st, b)
+if 'fbq(' not in b:
+    FAIL.append('pixel not injected on live page'); print('FAIL pixel not injected on live page')
+st, b = call(None, 'POST', '/api/public/postback', {'txn': 'smoke-2', 'commission': 5}, query='network=hwaffiliate&key=wrong')
+check('public postback (bad key → rejected, not crash)', st, b, ok=(200, 401, 403))
+
+print(f"\n{'FAILED: ' + ', '.join(FAIL) if FAIL else 'All smoke checks passed'}")
+sys.exit(1 if FAIL else 0)

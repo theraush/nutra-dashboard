@@ -1,0 +1,39 @@
+name: smoke-test
+# Every push and pull request: compile, check the page's JavaScript, and run every screen/API for every role
+# against a real (throwaway) Postgres. A red X here means the change broke something.
+on:
+  push:
+  pull_request:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: smoke
+          POSTGRES_DB: smoke
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: pip install -r app/requirements.txt
+      - name: Python compiles
+        run: python -m compileall -q app
+      - name: The two dashboard copies are identical
+        run: cmp dashboard.html app/static/dashboard.html
+      - name: Page JavaScript parses
+        run: |
+          node -e "const s=require('fs').readFileSync('dashboard.html','utf8');const re=/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g;let m,b=0;while((m=re.exec(s))){try{new Function(m[1])}catch(e){b++;console.error(e.message)}}process.exit(b?1:0)"
+      - name: Smoke test (real Postgres, every role)
+        env:
+          DATABASE_URL: postgresql://postgres:smoke@localhost:5432/smoke
+          OWNER_EMAIL: owner@test.local
+        run: python tests/smoke.py
