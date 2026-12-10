@@ -123,6 +123,7 @@ def api_pages(env, path, method, p, user):
         team = [{'email': m['email'].lower(), 'name': m.get('name') or m['email'], 'role': auth.role_of(m)} for m in auth.members() if m.get('email')]
         return jresp({'ok': True, 'pages': [pages.public(r) for r in pages.list_pages()],
                       'team': [t for t in team if t['role'] in ('owner', 'admin', 'buyer')],
+                      'networks': {r['path'].split('/', 1)[1]: (r['data'] or {}).get('name') or r['path'].split('/', 1)[1] for r in db.kv_list('networks') if isinstance(r.get('data'), dict)},
                       'postback_networks': [r['network'] for r in db.q("select distinct network from events where network is not null and received_at > now() - interval '120 days'")],
                       'ready': {'claude': agent.configured(), 'images': images.configured(), 'higgsfield': images.hf_configured(),
                                 'image_models': (db.kv_data('_system/image_models') or {}).get('ids', [])[:3]}})
@@ -174,7 +175,7 @@ def api_pages(env, path, method, p, user):
         db.q('update pages set assigned_to = %s, updated_at = now() where id = %s', (to, row['id']))
         activity.log(user, f"Assigned page {pname} to {mem.get('name') or to}", 'page')
         return jresp({'ok': True, 'page': pages.public(pages.get(row['id']))})
-    if act in LOGGED_PAGE_ACTS:
+    if act in LOGGED_PAGE_ACTS and act != 'publish':
         activity.log(user, f"{LOGGED_PAGE_ACTS[act](p)} · {pname}", 'page')
     if act == 'reopen':
         pages.reopen(row)
@@ -326,6 +327,7 @@ def api_pages(env, path, method, p, user):
         if miss:
             return jresp({'ok': False, 'error': 'Before going live, add ' + ', '.join(miss) + '.'}, 400)
     if act == 'publish':
+        activity.log(user, f"{LOGGED_PAGE_ACTS['publish'](p)} · {pname}", 'page')
         db.q('update pages set published = %s, updated_at = now() where id = %s', (bool(p.get('published')), row['id']))
         return jresp({'ok': True, 'page': pages.public(pages.get(row['id']))})
     if act == 'delete':

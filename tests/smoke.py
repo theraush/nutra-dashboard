@@ -102,5 +102,20 @@ if 'fbq(' not in b:
 st, b = call(None, 'POST', '/api/public/postback', {'txn': 'smoke-2', 'commission': 5}, query='network=hwaffiliate&key=wrong')
 check('public postback (bad key → rejected, not crash)', st, b, ok=(200, 401, 403))
 
+# ---------- H&W postbacks: sale, refund (subtracts), unpaid (ignored) ----------
+db.kv_set('private/postback', {'key': 'smoke-key'})
+db.q("delete from events where network = 'hwaffiliate' and transaction_id like 'hw-smoke-%'")
+for body in ({'txn': 'hw-smoke-1', 'commission': 50, 'status': 'Paid', 'type': 'main'},
+             {'txn': 'hw-smoke-1', 'commission': 50, 'status': 'Refunded', 'type': 'main'},
+             {'txn': 'hw-smoke-2', 'commission': 40, 'status': 'Unpaid'}):
+    st, b = call(None, 'POST', '/api/public/postback', body, query='network=hwaffiliate&key=smoke-key')
+    check(f"H&W postback status={body['status']}", st, b)
+rows = db.q("select transaction_id, event, transaction_type from events where network = 'hwaffiliate' and transaction_id like 'hw-smoke-%' order by id")
+got = [(r['transaction_id'], r['event'], r['transaction_type']) for r in rows]
+want = [('hw-smoke-1', 'purchase', 'SALE'), ('hw-smoke-1', 'purchase', 'RFND')]
+print(('ok   ' if got == want else 'FAIL ') + f'H&W events stored as {got}')
+if got != want:
+    FAIL.append('H&W postback rows')
+
 print(f"\n{'FAILED: ' + ', '.join(FAIL) if FAIL else 'All smoke checks passed'}")
 sys.exit(1 if FAIL else 0)

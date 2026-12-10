@@ -37,7 +37,10 @@ EVERFLOW_SALE = ('{BASE}/api/public/postback?network={NETWORK}&key={KEY}&event=p
 
 def setup():
     db.conn().execute(SCHEMA)
-    if db.kv_get('networks/hwaffiliate') is None:  # H&W Hub: JSON POST, fields mapped in its postback editor
+    seed_hw = db.kv_get('_system/hw_seeded') is None and db.kv_get('networks/hwaffiliate') is None
+    if db.kv_get('_system/hw_seeded') is None:
+        db.kv_set('_system/hw_seeded', {'v': 1})  # seed H&W once, so deleting it in Settings sticks
+    if seed_hw:  # H&W Hub: JSON POST, fields mapped in its postback editor
         db.kv_set('networks/hwaffiliate', {'name': 'H&W Affiliate', 'help': 'H&W Hub → Integrations → Postback → New postback: POST, Global, events Order completed + Upsell order → paste this URL → Field mapping (Custom field) as in the notes',
                                            'notes': 'Custom fields: txn=Order number, commission=Commission amount, product_id=Main product external ID, currency=Sale currency, status=Sale status, type=Sale type, utm_content=UTM content, utm_campaign=UTM campaign, ab=UTM term. No customer data.',
                                            'saleTemplate': '{BASE}/api/public/postback?network={NETWORK}&key={KEY}', 'clickTemplate': '', 'updatedAt': '2026-12-10T00:00:00Z'})

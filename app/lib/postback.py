@@ -65,12 +65,14 @@ def handle(params, forced_network=None):
             event = cb[event]
     if network == 'hwaffiliate':
         # H&W Hub JSON postback (fields we ask for in its Field mapping): status = Sale status, type = Sale type, ab = UTM term
-        st = (p('status') or '').lower()
-        if any(w in st for w in ('refund', 'chargeback', 'reembols', 'estorn')):
-            event = 'refund'
-        elif st and not any(w in st for w in ('paid', 'approved', 'complete', 'aprovad', 'pago')):
+        st = (p('status') or '').lower().strip()
+        words = set(re.findall(r'[a-z]+', st))
+        if words & {'refund', 'refunded', 'chargeback', 'chargedback', 'reembolso', 'reembolsado', 'estornado', 'estorno'}:
+            event, typ = 'purchase', 'RFND'  # same shape as JVZoo/ClickBank refunds, so totals subtract it
+        elif st and (words & {'unpaid', 'not', 'pending', 'canceled', 'cancelled', 'failed', 'refused', 'incomplete'} or not words & {'paid', 'approved', 'completed', 'complete', 'aprovado', 'pago', 'success'}):
             return 200, {'ok': True, 'ignored': st[:40]}
-        typ = typ or ('UPSELL' if 'upsell' in (p('type') or '').lower() else 'SALE')
+        else:
+            event, typ = 'purchase', ('UPSELL' if 'upsell' in (p('type') or '').lower() else 'SALE')
     raw = {k: str(v)[:500] for k, v in params.items() if k != 'key'}
     abtest.setup()
     tid, variant = abtest.parse_tid(p('tid'))
