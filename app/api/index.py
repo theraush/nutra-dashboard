@@ -536,7 +536,8 @@ def api_agent(env, path, method, body):
     if act == 'variant':
         return jresp(abtest.deliver_variant(row, data, infoad.validate if row.get('kind') == 'info' else pages.validate))
     if act == 'note':
-        pages.note(row['id'], str(data.get('text') or ''), str(data.get('kind') or 'warning'), str(data.get('fix') or ''))
+        pages.note(row['id'], str(data.get('text') or ''), str(data.get('kind') or 'warning'), str(data.get('fix') or ''),
+                   cat=str(data.get('cat') or ''), question=str(data.get('question') or ''))
         return jresp({'ok': True})
     if act == 'fail':
         pages.fail(row, pages.plain(str(data.get('reason') or 'Claude could not finish.')))

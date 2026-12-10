@@ -193,7 +193,7 @@ def plain(s):
     return re.sub(r'\n{3,}', '\n\n', s).strip()
 
 
-def note(pid, text, kind='warning', fix='', action=''):
+def note(pid, text, kind='warning', fix='', action='', cat='', question=''):
     """Something the team should know about the page (shown on the dashboard). Same text is kept once."""
     text = plain(text)[:500]
     row = db.q1('select notes from pages where id = %s', (pid,))
@@ -201,7 +201,8 @@ def note(pid, text, kind='warning', fix='', action=''):
     if any(n.get('text') == text for n in notes):
         return
     notes.append({'at': iso(now()), 'kind': kind if kind in ('warning', 'info') else 'info', 'text': text,
-                  'fix': plain(fix)[:300], 'action': action if action in ('redo_images',) else ''})
+                  'fix': plain(fix)[:300], 'action': action if action in ('redo_images',) else '',
+                  'cat': cat if cat in ('fix', 'ask', 'fyi') else '', 'question': plain(question)[:300]})
     db.q('update pages set notes = %s where id = %s', (db.J(notes[-20:]), pid))
 
 
@@ -297,7 +298,10 @@ message; put it in an env var once and never print it). Base URL: $BASE (also in
   AI images are off, use the uploaded/vendor images instead and carry on.
 - Current content (for change requests): GET $BASE/api/agent/$PAGE/content
 - Deliver: POST $BASE/api/agent/$PAGE/content  with the full content JSON → {"ok": true, "url": "..."} or a list of problems to fix.
-- Tell the team something (one call per issue): POST $BASE/api/agent/$PAGE/note {"text": "plain sentence: what you found", "fix": "plain sentence: what the team should do", "kind": "warning|info"}
+- Tell the team something (one call per issue): POST $BASE/api/agent/$PAGE/note {"text": "plain sentence: what you found", "fix": "plain sentence: what the team should do", "kind": "warning|info", "cat": "fix|ask|fyi", "question": "..."}
+  cat: "fix" = the team must do something on the page or dashboard before ads (broken link, missing photo); "ask" = only the vendor or
+  affiliate manager can answer it (subscription terms, prices, pre-ticked add-ons, ingredient amounts, refunds) — then add "question":
+  one short, friendly question to send the affiliate manager; "fyi" = good to know, nothing to do (claims you left out, sources).
   Use it for anything a media buyer must know before running ads: the offer is a subscription, a price differs from the sales
   page, a bundle link is missing or broken, the vendor's claims you left out, a product name mismatch, no product photo found.
   Do NOT use it for image-credit errors (the server reports those itself).

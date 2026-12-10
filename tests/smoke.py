@@ -179,6 +179,13 @@ print(('ok   ' if ok2 else 'FAIL ') + 'agent not found (404) -> rebuilt once and
 if not ok2: FAIL.append('agent 404 rebuild')
 ag.call = real_call
 
+# ---------- page notes with category ----------
+pages.note('pg_smoketest01', 'Smoke note: checkout renews every 28 days', 'warning', 'Ask the vendor', cat='ask', question='Is it a subscription?')
+st, b = call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/status', {})
+check('page status with categorized note', st, b)
+if '"cat": "ask"' not in b and '"cat":"ask"' not in b:
+    FAIL.append('note cat missing'); print('FAIL note cat missing')
+
 # ---------- show/hide page parts ----------
 st, b = call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/hidden', {'hidden': ['buybox', 'bio', 'nonsense']})
 check('buyer hide page parts', st, b)

@@ -2,6 +2,15 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-11-notes-sorted",
+   "date": "2026-12-11",
+   "tag": "better",
+   "t": "Page warnings sorted: Fix / Ask the vendor / Good to know",
+   "d": "Only the things you must fix are open. Vendor questions are grouped, with a 'Copy questions for affiliate manager' button. Also: you can't move past the Hero photo step until the photos are done and one is picked.",
+   "ru_t": "Предупреждения на странице разложены: Fix / Ask the vendor / Good to know",
+   "ru_d": "Открыто только то, что надо исправить. Вопросы к вендору собраны вместе, есть кнопка «Copy questions for affiliate manager». И: нельзя перейти дальше шага Hero photo, пока фото не готовы и одно не выбрано."
+  },
+  {
    "id": "u-2026-12-11-hide-parts",
    "date": "2026-12-11",
    "tag": "new",
