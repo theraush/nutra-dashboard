@@ -2,6 +2,18 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-10-setnet",
+   "date": "2026-12-10",
+   "tag": "new",
+   "t": "Set or change a page's network",
+   "d": "Open the page → Buy link step → Affiliate network → Save network. It also updates the offer on Home.",
+   "ru_t": "Выбрать или сменить сеть страницы",
+   "ru_d": "Открой страницу → шаг «Buy link» → Affiliate network → Save network. Оффер на Главной тоже обновится.",
+   "go": {
+    "tab": "pages"
+   }
+  },
+  {
    "id": "u-2026-12-10-netbadge",
    "date": "2026-12-10",
    "tag": "better",
