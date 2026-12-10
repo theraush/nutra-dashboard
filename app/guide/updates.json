@@ -2,6 +2,15 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-11-adacct-required",
+   "date": "2026-12-11",
+   "tag": "better",
+   "t": "A Facebook ad account is now required to go live",
+   "d": "Before publishing, connect the page to its Facebook ad account in the Ad account step. It's on the Go live checklist.",
+   "ru_t": "Без рекламного аккаунта Facebook страницу не запустить",
+   "ru_d": "Перед публикацией подключи страницу к её рекламному аккаунту Facebook на шаге Ad account. Это есть в чек-листе Go live."
+  },
+  {
    "id": "u-2026-12-11-photo-required",
    "date": "2026-12-11",
    "tag": "better",

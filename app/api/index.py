@@ -339,7 +339,7 @@ def api_pages(env, path, method, p, user):
         # Go-live checklist (Vlad, Dec 2026): nothing goes live without full tracking.
         pub, net = pages.public(row), (row.get('input') or {}).get('network')
         seen = bool(net) and bool(db.q1("select 1 as x from events where network = %s and received_at > now() - interval '120 days' limit 1", (net,)))
-        miss = [t for ok, t in ((row.get('pixel_id'), 'the Facebook Pixel (Ad account step)'), (net and net != 'other', 'the affiliate network (Buy link step)'),
+        miss = [t for ok, t in ((row.get('offer_key'), 'the Facebook ad account (Ad account step)'), (row.get('pixel_id'), 'the Facebook Pixel (Ad account step)'), (net and net != 'other', 'the affiliate network (Buy link step)'),
                                 (pub.get('buy_url'), 'your affiliate link (Buy link step)'), (seen or p.get('postback_ok'), 'the network postback (Settings → Affiliate networks)'),
                                 (row.get('kind') != 'info' or pub.get('hero_image') or 'hero' in (row.get('hidden') or []), 'a top photo (Hero photo step)')) if not ok]
         if miss:

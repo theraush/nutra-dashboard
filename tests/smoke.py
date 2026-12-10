@@ -186,6 +186,13 @@ check('page status with categorized note', st, b)
 if '"cat": "ask"' not in b and '"cat":"ask"' not in b:
     FAIL.append('note cat missing'); print('FAIL note cat missing')
 
+# ---------- go live needs an ad account ----------
+db.q("update pages set published = false, offer_key = null where id = 'pg_smoketest01'")
+st, b = call('owner@test.local', 'POST', '/api/pages/pg_smoketest01/publish', {'published': True, 'postback_ok': True})
+check('publish without ad account -> 400', st, b, ok=(400,))
+if 'ad account' not in b:
+    FAIL.append('ad account gate message'); print('FAIL ad account gate message', b[:200])
+
 # ---------- go live needs a top photo ----------
 db.q("update pages set published = false, pixel_id = '1234567890123456' where id = 'pg_smoketest01'")
 st, b = call('owner@test.local', 'POST', '/api/pages/pg_smoketest01/publish', {'published': True, 'postback_ok': True})

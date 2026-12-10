@@ -3041,7 +3041,7 @@ domain:p=>`<section class="card ps-card ps-slim">${psHead('domain','Your own add
 publish:p=>{let ready=false;const st=domState[p.id]||{},url=p.domain?'https://'+p.domain+'/':location.origin+'/p/'+p.slug,ad=url+'?utm_content={{ad.id}}';
   return`<section class="card ps-card">${psHead('publish',p.published?'Your page is live':'Ready to go live?',p.published?'Anyone with the link sees the page. Use the ad link below.':'Check the list, then switch it on.')}
   ${(()=>{const net=(p.input||{}).network,netOk=!!net&&net!=='other',nn=NET_NAME[net]||net||'network',seen=netOk&&postbackNets.includes(net),pbOk=seen||!!pbTick[p.id];
-    const req=[[!!p.pixel_id,p.pixel_id?'Facebook Pixel '+p.pixel_id:'Facebook Pixel added','ads'],[netOk,netOk?'Affiliate network: '+nn:'Affiliate network set','link'],[!!p.buy_url,'Buy buttons use your affiliate link','link']];
+    const req=[[!!p.offer_key,'Facebook ad account connected','ads'],[!!p.pixel_id,p.pixel_id?'Facebook Pixel '+p.pixel_id:'Facebook Pixel added','ads'],[netOk,netOk?'Affiliate network: '+nn:'Affiliate network set','link'],[!!p.buy_url,'Buy buttons use your affiliate link','link']];
     if(p.kind==='info'&&!(p.hidden||[]).includes('hero'))req.push([!!p.hero_image,'Top photo picked','photo']);
     ready=req.every(x=>x[0])&&pbOk;
     return`<div class="ps-eye" style="margin:0 0 6px">Required to go live</div>${psCheck(req)}
