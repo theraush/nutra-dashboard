@@ -77,7 +77,7 @@ def connect(domain):
             add(n)
             added.append(n)
     except VercelError as e:
-            msg = e.message if e.status in (400, 409) else (
+        msg = e.message if e.status in (400, 409) else (
             'Vercel says the token is not allowed. Vlad: make a new token for the vlad-raush team.' if e.status in (401, 403)
             else f'Vercel error ({e.status}). Try again in a minute.')
         return {'ok': False, 'error': msg, 'added': added}
