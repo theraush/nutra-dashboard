@@ -63,6 +63,14 @@ def handle(params, forced_network=None):
                 return 200, {'ok': True, 'ignored': event}
             typ = typ or ('UPSELL' if event == 'upsell' else 'SALE' if cb[event] == 'purchase' else None)
             event = cb[event]
+    if network == 'hwaffiliate':
+        # H&W Hub JSON postback (fields we ask for in its Field mapping): status = Sale status, type = Sale type, ab = UTM term
+        st = (p('status') or '').lower()
+        if any(w in st for w in ('refund', 'chargeback', 'reembols', 'estorn')):
+            event = 'refund'
+        elif st and not any(w in st for w in ('paid', 'approved', 'complete', 'aprovad', 'pago')):
+            return 200, {'ok': True, 'ignored': st[:40]}
+        typ = typ or ('UPSELL' if 'upsell' in (p('type') or '').lower() else 'SALE')
     raw = {k: str(v)[:500] for k, v in params.items() if k != 'key'}
     abtest.setup()
     tid, variant = abtest.parse_tid(p('tid'))

@@ -36,6 +36,10 @@ EVERFLOW_SALE = ('{BASE}/api/public/postback?network={NETWORK}&key={KEY}&event=p
 
 def setup():
     db.conn().execute(SCHEMA)
+    if db.kv_get('networks/hwaffiliate') is None:  # H&W Hub: JSON POST, fields mapped in its postback editor
+        db.kv_set('networks/hwaffiliate', {'name': 'H&W Affiliate', 'help': 'H&W Hub → Integrations → Postback → New postback: POST, Global, events Order completed + Upsell order → paste this URL → Field mapping (Custom field) as in the notes',
+                                           'notes': 'Custom fields: txn=Order number, commission=Commission amount, product_id=Main product external ID, currency=Sale currency, status=Sale status, type=Sale type, utm_content=UTM content, utm_campaign=UTM campaign, ab=UTM term. No customer data.',
+                                           'saleTemplate': '{BASE}/api/public/postback?network={NETWORK}&key={KEY}', 'clickTemplate': '', 'updatedAt': '2026-12-10T00:00:00Z'})
     if db.kv_get('networks/everflow') is None:  # built-in: the dashboard's pages put ad ID in sub1, campaign sub2, fbclid sub3, A/B in sub5
         db.kv_set('networks/everflow', {'name': 'Everflow', 'help': 'Everflow partner portal → Postbacks → Add postback → pick the offer → Server postback URL → paste the Sale postback',
                                         'notes': 'Our pages add sub1 = ad ID, sub2 = campaign, sub3 = fbclid, sub5 = A/B version to the tracking link automatically.',

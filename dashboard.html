@@ -2824,7 +2824,7 @@ function detailHtml(p){const head=`<div class="nt-head"><button type="button" cl
 let classic=false,nfStep=1;const stepOf={},testDraft={},psAcc={data:null,loading:false};
 const PS_BUILD=[['product','Product','What we\'re selling'],['audience','Audience','Who it\'s for'],['write','Write','Headline and copy'],['photo','Hero photo','The top photo'],['link','Buy link','Your affiliate link'],['ads','Ad account','Which account runs it'],['domain','Domain','Your own address'],['publish','Go live','Final check']];
 const PS_WHAT=[['angle','✍️','Headline','The first line people read. Biggest lever.'],['photo','🖼️','Top photo','Same words, different photo.'],['intro','📖','Opening','The first paragraphs under the photo.'],['offer','💲','Offer','How the price and bundles are pitched.'],['hormozi','🔥','Hormozi offer','Value math, guarantee, "the obvious pick".'],['length','✂️','Shorter page','Same story, tighter.']];
-const NET_NAME={jvzoo:'JVZoo',clickbank:'ClickBank',digistore:'Digistore24',buygoods:'BuyGoods',everflow:'Everflow',wealthpay:'WealthPay',other:'Other'};
+const NET_NAME={jvzoo:'JVZoo',clickbank:'ClickBank',digistore:'Digistore24',buygoods:'BuyGoods',everflow:'Everflow',hwaffiliate:'H&W Affiliate',wealthpay:'WealthPay',other:'Other'};
 function psDone(p,k){switch(k){case'product':return!!p.has_content;case'audience':return!!(p.input&&p.input.audience);case'write':return!!p.has_content&&p.status!=='building'&&p.status!=='failed';
   case'photo':return!!p.hero_image;case'link':return!!p.buy_url;case'ads':return!!p.offer_key;case'domain':return!!p.domain;case'publish':return!!p.published;}return false;}
 function psDefault(p){if(p.status==='building'||p.status==='failed')return'write';if(p.test&&p.test.state==='running')return'results';const n=PS_BUILD.find(b=>!psDone(p,b[0]));return n?n[0]:'publish';}
@@ -2980,7 +2980,7 @@ function formHtml(){return`<div class="ps"><div class="ps-top"><button type="but
   <div data-nf="1"><div class="ps-eye">Step 1 of 3</div><h2 class="ps-h">What are we selling?</h2><p class="ps-lead">Paste the product's sales page. Claude reads it, the checkout and the fine print.</p>
     <label class="nt-f">Product link * <span class="nt-hint">sales page, VSL or your affiliate link</span><input type="url" name="url" required placeholder="https://…"></label>
     <div class="nt-g2"><label class="nt-f">Product name <span class="nt-hint">optional</span><input name="name" placeholder="e.g. CardioFlush LT"></label>
-    <label class="nt-f">Network<select name="network"><option value="jvzoo">JVZoo</option><option value="clickbank">ClickBank</option><option value="digistore">Digistore24</option><option value="buygoods">BuyGoods</option><option value="everflow">Everflow</option><option value="wealthpay">WealthPay</option><option value="other">Other</option></select></label></div>
+    <label class="nt-f">Network<select name="network"><option value="jvzoo">JVZoo</option><option value="clickbank">ClickBank</option><option value="digistore">Digistore24</option><option value="buygoods">BuyGoods</option><option value="everflow">Everflow</option><option value="hwaffiliate">H&amp;W Affiliate</option><option value="wealthpay">WealthPay</option><option value="other">Other</option></select></label></div>
     <div class="nt-f">Product images <span class="nt-hint">optional; the product photo first</span><div class="nt-drop"><label class="nt-second nt-filebtn">Upload images<input type="file" id="pgFiles" accept="image/jpeg,image/png,image/webp" multiple hidden></label><span class="nt-hint">JPG, PNG or WebP, up to 10</span></div><div class="nt-thumbs" id="pgThumbs"></div></div>
     <details class="pg-sum"><summary>Affiliate buy links per bundle (optional)</summary><textarea name="buy" rows="3" placeholder="One per line. You can also paste your HopLink later in the Buy link step."></textarea></details>
     <div class="ps-foot"><span style="flex:1"></span><button type="button" class="nt-primary" data-nfgo="2">Next: Audience →</button></div></div>
@@ -3297,7 +3297,7 @@ function panel(t,n){const x=t?st(t,n):'you',S=(t&&t.steps&&t.steps[n])||{},cls=x
     <p>Paste the product link and your payout. A research agent reads the sales and checkout pages, competitor ads and real buyer reviews, then Claude writes the advertorial. Everything else is optional.</p>
     <label class="nt-f">Product link * <span class="nt-hint">sales page, VSL or your affiliate checkout link</span><input type="url" name="url" required placeholder="https://…"></label>
     <div class="nt-g2"><label class="nt-f">Product name<input name="name" placeholder="Claude fills it in if empty"></label>
-    <label class="nt-f">Network<select name="network"><option value="jvzoo">JVZoo</option><option value="clickbank">ClickBank</option><option value="digistore">Digistore24</option><option value="buygoods">BuyGoods</option><option value="everflow">Everflow</option><option value="wealthpay">WealthPay</option><option value="other">Other</option></select></label></div>
+    <label class="nt-f">Network<select name="network"><option value="jvzoo">JVZoo</option><option value="clickbank">ClickBank</option><option value="digistore">Digistore24</option><option value="buygoods">BuyGoods</option><option value="everflow">Everflow</option><option value="hwaffiliate">H&amp;W Affiliate</option><option value="wealthpay">WealthPay</option><option value="other">Other</option></select></label></div>
     <fieldset class="nt-pay"><legend>Your payout</legend>
       <div class="nt-g2"><label class="nt-f">Front sale<select name="frontMode"><option value="cpa">CPA: fixed $ per sale</option><option value="rev">Revenue share: % of the sale</option></select></label>
       <label class="nt-f"><span id="ntFrontLbl">Amount ($)</span><input name="frontVal" inputmode="decimal" placeholder="e.g. 120"></label></div>
@@ -3510,7 +3510,7 @@ function listHtml(){const c=counts();
   <section class="sc-card" aria-labelledby="scChk"><h2 id="scChk">Check an offer</h2>
     <form class="sc-form" id="scForm" autocomplete="off">
       <label style="flex:3 1 320px">Offer link <span>sales page, VSL or your affiliate link</span><input type="url" name="url" required placeholder="https://shop.example.com/products/…"></label>
-      <label style="flex:1 1 150px">Network<select name="network"><option value="">Not sure</option><option>JVZoo</option><option>ClickBank</option><option>Digistore24</option><option>BuyGoods</option><option>Everflow</option><option>MaxWeb</option><option>Other</option></select></label>
+      <label style="flex:1 1 150px">Network<select name="network"><option value="">Not sure</option><option>JVZoo</option><option>ClickBank</option><option>Digistore24</option><option>BuyGoods</option><option>Everflow</option><option>H&amp;W Affiliate</option><option>MaxWeb</option><option>Other</option></select></label>
       <label style="flex:1 1 150px">Payout <span>optional</span><input name="payout" placeholder="$ per sale or %"></label>
       <button type="submit" class="sc-bar" style="min-width:160px"${canEdit&&ready.claude?'':' disabled'}>Score it<span aria-hidden="true">→</span></button>
     </form>
@@ -3576,7 +3576,7 @@ async function tick(){if(typeof activeTab==='undefined'||activeTab!=='scout'||bu
 function startTimer(){clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)tick();},10000);}
 async function open(id){openId=id;copied=false;render();await loadOne(id);render();window.scrollTo(0,0);}
 function startTest(s){const r=s.result||{},i=s.input||{};
-  const nets={jvzoo:'jvzoo',clickbank:'clickbank',digistore24:'digistore',buygoods:'buygoods',everflow:'everflow',wealthpay:'wealthpay'};
+  const nets={jvzoo:'jvzoo',clickbank:'clickbank',digistore24:'digistore',buygoods:'buygoods',everflow:'everflow','h&waffiliate':'hwaffiliate',wealthpay:'wealthpay'};
   const net=nets[String(r.network||i.network||'').toLowerCase().replace(/\s/g,'')]||'other';
   const buy=((r.facts||{}).bundles||[]).map(b=>b&&b.url).filter(u=>/^https?:\/\//.test(u||''));
   if(!window.pgPrefill){toast('Pages is not available here');return;}

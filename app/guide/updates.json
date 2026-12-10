@@ -2,6 +2,15 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-10-hw",
+   "date": "2026-12-10",
+   "tag": "new",
+   "t": "H&W Affiliate network",
+   "d": "H&W Affiliate is built in: pick it when you build a page, paste the H&W checkout link in \"Buy link\", and set up the postback from Settings → Affiliate networks → H&W Affiliate. Pages pass the ad ID, campaign and A/B version in UTMs.",
+   "ru_t": "Сеть H&W Affiliate",
+   "ru_d": "H&W Affiliate встроена: выбери её при создании страницы, вставь ссылку на чекаут H&W в шаге «Buy link», постбэк настраивается в Настройки → Affiliate networks → H&W Affiliate. ID объявления, кампания и версия A/B передаются в UTM."
+  },
+  {
    "id": "u-2026-12-10-funnel",
    "date": "2026-12-10",
    "tag": "better",
