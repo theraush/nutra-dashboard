@@ -1134,8 +1134,10 @@ body.noscroll{overflow:hidden;}
 .ps-sec.sub{padding-left:28px;font-size:13px;color:var(--fg2)}
 .ps-sec.off span{color:var(--fg3);text-decoration:line-through}
 .ps-sec input{width:16px;height:16px;flex:none}
-.pg-nudge{background:var(--amber-lt);padding:14px 16px;display:flex;flex-direction:column;gap:6px;margin-bottom:16px;border-radius:10px}
-.pg-nudge span{color:var(--fg2);font-size:13.5px}
+.pg-nudge{display:flex;align-items:center;gap:14px;padding:16px 18px;margin-bottom:18px;flex-wrap:wrap}
+.pn-ic{width:40px;height:40px;border-radius:10px;background:var(--amber-lt);color:var(--amber);display:grid;place-items:center;flex:none}
+.pn-t{flex:1;min-width:180px;display:flex;flex-direction:column;gap:2px}.pn-t b{font-size:15px}.pn-t span{color:var(--fg2);font-size:13px}
+.pn-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pn-acts .nt-second{min-height:36px;padding:0 14px;font-size:13px}
 /* ── Test Plan ── */
 .tp-wrap{display:flex;flex-direction:column;gap:16px;max-width:1400px}
 .tp-wrap *{border-radius:0}
@@ -2757,7 +2759,10 @@ function chip(p){const w=(p.notes||[]).filter(n=>noteCat(n)==='fix').length;
 const needsPhoto=p=>p.kind==='info'&&p.has_content&&p.status!=='building'&&p.status!=='failed'&&!p.hero_image&&!(p.hidden||[]).includes('hero');
 const myPage=p=>isAdm||!window.NUTRA_HOSTED||(p.assigned_to||'').toLowerCase()===(me().email||'').toLowerCase();
 function nudge(){const xs=list.filter(p=>needsPhoto(p)&&myPage(p)),n=xs.length;const dot=g('pgDot');if(dot)dot.hidden=!n;
-  const html=n?`<div class="pg-nudge"><b>📸 ${n===1?'1 of your pages needs':n+' of your pages need'} a top photo</b><span>It can't go live without one.</span><div class="nt-row">${xs.slice(0,4).map(p=>`<button type="button" class="nt-second" data-nudge="${e(p.id)}">${e((p.name||(p.input||{}).name||'Page').replace(/\s*\(.*$/,'').slice(0,40))} →</button>`).join('')}</div></div>`:'';
+  const who=isAdm?(n===1?'1 page needs':n+' pages need'):(n===1?'1 of your pages needs':n+' of your pages need');
+  const html=n?`<div class="card pg-nudge"><div class="pn-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.6"/></svg></div>
+    <div class="pn-t"><b>${who} a top photo</b><span>${n===1?'It':'They'} can't go live without one.</span></div>
+    <div class="pn-acts">${xs.slice(0,4).map(p=>`<button type="button" class="nt-second" data-nudge="${e(p.id)}">${e((p.name||(p.input||{}).name||'Page').replace(/\s*\(.*$/,'').slice(0,40))} →</button>`).join('')}${n>4?`<span class="nt-hint">+${n-4} more</span>`:''}</div></div>`:'';
   ['pgNudge','ovNudge'].forEach(id=>{const b=g(id);if(b)b.innerHTML=html;});}
 window.pgNudgeGo=async id=>{switchTab('pages');await window.pgOpen(id);setTimeout(()=>window.psGoExt&&window.psGoExt('photo'),50);};
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-nudge]');if(b)window.pgNudgeGo(b.dataset.nudge);});
