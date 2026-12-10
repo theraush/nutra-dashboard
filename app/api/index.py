@@ -5,7 +5,7 @@ from http.cookies import SimpleCookie
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from lib import activity
-from lib import db, auth, postback, sync, pages, images, advertorial, agent, infoad, history, abtest, heroes, notify, domainideas, clickbank, accounts, scout  # noqa: E402
+from lib import db, auth, postback, sync, pages, images, advertorial, agent, infoad, history, abtest, heroes, notify, domainideas, clickbank, accounts, scout, vercel  # noqa: E402
 
 STATIC = os.path.join(ROOT, 'static')
 PATH_RE = re.compile(r'^[A-Za-z0-9_\-.~:@+]{1,200}/[A-Za-z0-9_\-.~:@+]{1,200}$')
@@ -111,7 +111,7 @@ LOGGED_PAGE_ACTS = {
     'publish': lambda p: 'Published page' if p.get('published') else 'Unpublished page',
     'delete': lambda p: 'Deleted page', 'changes': lambda p: 'Asked Claude for changes on', 'redo_images': lambda p: 'Redid images on',
     'abtest': lambda p: f"A/B test: {str(p.get('op') or 'change')[:20]} on", 'buy_link': lambda p: 'Changed the buy link on',
-    'domain': lambda p: 'Changed the domain on', 'offer': lambda p: 'Linked an ad account to', 'audience': lambda p: 'Changed the audience on',
+    'domain': lambda p: 'Changed the domain on', 'domain_connect': lambda p: 'Connected the domain in Vercel for', 'offer': lambda p: 'Linked an ad account to', 'audience': lambda p: 'Changed the audience on',
     'stop': lambda p: 'Stopped the build of', 'pixel': lambda p: (f"Set Facebook Pixel {re.sub(r'[^0-9]', '', str(p.get('pixel_id') or ''))} on" if re.sub(r'[^0-9]', '', str(p.get('pixel_id') or '')) else 'Removed the Facebook Pixel from'), 'network': lambda p: f"Set the network to {str(p.get('network') or '')[:20]} on", 'retry': lambda p: 'Retried the build of',
 }
 
@@ -125,7 +125,7 @@ def api_pages(env, path, method, p, user):
                       'team': [t for t in team if t['role'] in ('owner', 'admin', 'buyer')],
                       'networks': {r['path'].split('/', 1)[1]: (r['data'] or {}).get('name') or r['path'].split('/', 1)[1] for r in db.kv_list('networks') if isinstance(r.get('data'), dict)},
                       'postback_networks': [r['network'] for r in db.q("select distinct network from events where network is not null and received_at > now() - interval '120 days'")],
-                      'ready': {'claude': agent.configured(), 'images': images.configured(), 'higgsfield': images.hf_configured(),
+                      'ready': {'claude': agent.configured(), 'vercel': vercel.configured(), 'images': images.configured(), 'higgsfield': images.hf_configured(),
                                 'image_models': (db.kv_data('_system/image_models') or {}).get('ids', [])[:3]}})
     if method != 'POST' or not same_origin(env):
         return jresp({'ok': False}, 405)
@@ -151,7 +151,7 @@ def api_pages(env, path, method, p, user):
             scout.setup()
             db.q('update scouts set page_id = %s, updated_at = now() where id = %s', (made['id'], inp['scout_id']))
         return jresp({'ok': True, 'page': pages.public(made)})
-    m = re.fullmatch(r'/api/pages/(pg_[A-Za-z0-9]{8,20})(?:/(status|changes|publish|delete|retry|stop|reopen|redo_images|dismiss|abtest|heroes|domain|domain_check|domain_ideas|buy_link|audience|offer|assign|network|pixel))?', path)
+    m = re.fullmatch(r'/api/pages/(pg_[A-Za-z0-9]{8,20})(?:/(status|changes|publish|delete|retry|stop|reopen|redo_images|dismiss|abtest|heroes|domain|domain_check|domain_connect|domain_ideas|buy_link|audience|offer|assign|network|pixel))?', path)
     if not m:
         return jresp({'ok': False}, 404)
     row = pages.get(m.group(1))
@@ -217,7 +217,15 @@ def api_pages(env, path, method, p, user):
             return jresp(r, 400)
         return jresp({'ok': True, 'page': pages.public(pages.get(row['id']))})
     if act == 'domain_check':
-        return jresp(pages.check_domain(row))
+        r = pages.check_domain(row)
+        if row.get('domain') and not r.get('connected'):
+            r['vercel'] = vercel.status(row['domain'])
+        return jresp(r)
+    if act == 'domain_connect':
+        if not row.get('domain'):
+            return jresp({'ok': False, 'error': 'Save the domain first.'}, 400)
+        r = vercel.connect(row['domain'])
+        return jresp(r, 200 if r.get('ok') else 400)
     if act == 'offer':
         accounts.setup()
         r = accounts.create_offer(row, p.get('acct'), user, p.get('ids'))

@@ -93,6 +93,37 @@ check('owner assign page', st, b)
 st, b = call('owner@test.local', 'POST', '/api/pages/pg_smoketest01/publish', {'published': True, 'postback_ok': True})
 check('owner publish (checklist)', st, b, ok=(200, 400))
 
+# ---------- own domain -> Vercel (stubbed) ----------
+from lib import vercel  # noqa: E402
+VC = []
+def fake_vercel(method, path, body=None):
+    VC.append((method, path, (body or {}).get('name')))
+    if method == 'POST' and body.get('name') == '*.smoke-domain.com' and len(VC) > 3:
+        raise vercel.VercelError(409, 'domain_already_in_use', 'exists')
+    if method == 'GET' and '/config' in path:
+        return {'misconfigured': True}
+    return {'name': (body or {}).get('name') or path.rsplit('/', 1)[-1], 'verified': True}
+vercel.call = fake_vercel
+os.environ['VERCEL_TOKEN'] = 'test'
+st, b = call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/domain_connect', {})
+check('domain_connect without a domain -> 400', st, b, ok=(400,))
+st, b = call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/domain', {'domain': 'brain.smoke-domain.com'})
+check('buyer set domain', st, b)
+st, b = call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/domain_connect', {})
+check('buyer domain_connect', st, b)
+if [x[2] for x in VC if x[0] == 'POST'] != ['smoke-domain.com', '*.smoke-domain.com']:
+    FAIL.append(f'vercel calls wrong: {VC}'); print('FAIL vercel calls wrong', VC)
+st, b = call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/domain_connect', {})
+check('domain_connect again (409 already on project) -> ok', st, b)
+st, b = call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/domain_check', {})
+check('buyer domain_check (with vercel status)', st, b)
+if '"dns_ok": false' not in b and '"dns_ok":false' not in b:
+    FAIL.append('domain_check missing vercel status'); print('FAIL domain_check missing vercel status', b[:300])
+st, b = call('viewer@test.local', 'POST', '/api/pages/pg_smoketest01/domain_connect', {})
+check('viewer domain_connect -> 403', st, b, ok=(403,))
+call('owner@test.local', 'POST', '/api/pages/pg_smoketest01/domain', {'domain': ''})
+del os.environ['VERCEL_TOKEN']
+
 # ---------- public page + postback ----------
 db.q("update pages set published = true, pixel_id = '1234567890123456' where id = 'pg_smoketest01'")
 st, b = call(None, 'GET', '/p/smoke-page')

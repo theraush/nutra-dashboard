@@ -39,7 +39,9 @@ https://nutra-dashboard-taupe.vercel.app). Pushing to `main` deploys automatical
     Engines: OpenAI (newest gpt-image model the key has) or Higgsfield SOUL V2 (`HF_API_KEY_ID`/`HF_API_KEY_SECRET`) + OpenAI edit that
     places the real product into the SOUL photo; "mix" alternates.
   - **Custom domains**: `pages.domain` (e.g. brain.example.com). On a non-dashboard Host the router serves only that page at `/`,
-    its `/u/` images, tracking beacons and `/api/public/domain-check`; everything else 404s. Vlad points Namecheap nameservers
+    its `/u/` images, tracking beacons and `/api/public/domain-check`; everything else 404s.
+    `lib/vercel.py` + page act `domain_connect`: adds `root` and `*.root` to the Vercel project with `VERCEL_TOKEN`
+    (optional `VERCEL_PROJECT`, `VERCEL_TEAM`), so buyers don't need a Vercel login. It only ADDS domains / reads status; never delete there. Vlad points Namecheap nameservers
     to Vercel and adds `example.com` + `*.example.com` in Vercel Domains (steps shown in the page's "Your own domain" box).
   - **Page Studio** (Pages tab detail): one step per screen — Product, Audience, Write, Hero photo, Buy link, Domain, Go live, then
     Grow: Split test (what → B → check & start) and Results; live preview on the right. "Classic view" link keeps the old one-page view.

@@ -2,6 +2,15 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-10-vercel-connect",
+   "date": "2026-12-10",
+   "tag": "new",
+   "t": "Connect a domain without logging in to Vercel",
+   "d": "On a page's Domain step, press Connect in Vercel. The dashboard adds the domain (and all its subdomains) to Vercel for you. You still point the Namecheap nameservers to Vercel first.",
+   "ru_t": "Подключение домена без входа в Vercel",
+   "ru_d": "На шаге Domain нажми Connect in Vercel: дашборд сам добавит домен (и все поддомены) в Vercel. Сначала, как и раньше, поменяй nameservers в Namecheap на Vercel."
+  },
+  {
    "id": "u-2026-12-10-agentfix",
    "date": "2026-12-10",
    "tag": "fix",
