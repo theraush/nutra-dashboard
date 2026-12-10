@@ -2,6 +2,15 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-10-netbadge",
+   "date": "2026-12-10",
+   "tag": "better",
+   "t": "Network badge on every page",
+   "d": "Each page shows its affiliate network (ClickBank, H&W Affiliate, JVZoo…) next to its name, in the list and at the top of the page. Yellow \"No network set\" means it still needs one.",
+   "ru_t": "Сеть на каждой странице",
+   "ru_d": "У каждой страницы рядом с названием видна партнёрская сеть (ClickBank, H&W Affiliate, JVZoo…), в списке и вверху страницы. Жёлтое «No network set» значит, что сеть ещё не выбрана."
+  },
+  {
    "id": "u-2026-12-10-hw",
    "date": "2026-12-10",
    "tag": "new",

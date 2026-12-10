@@ -795,6 +795,7 @@ body.noscroll{overflow:hidden;}
 /* ── Page Studio ── */
 .ps{display:flex;flex-direction:column;gap:16px}
 .ps-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pg-net{display:inline-flex;align-items:center;font-size:11.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:4px 8px;border-radius:4px;background:#EEF2FF;color:#3730A3;border:1px solid #C7D2FE;white-space:nowrap}.pg-net.none{background:#FEF3C7;color:#92400E;border-color:#FDE68A}.pg-badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .ps-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}.ps-title h1{margin:0;font-size:22px;letter-spacing:-.02em}
 .ps-open{display:inline-flex;align-items:center;text-decoration:none;min-height:40px}.ps-classic{font-size:13px}
 .ps-grid{display:grid;grid-template-columns:230px minmax(0,1fr) 360px;gap:20px;align-items:start}
@@ -2649,7 +2650,7 @@ function chip(p){const w=(p.notes||[]).filter(n=>n.kind==='warning').length;
   if(p.status==='building'){const m=left(p);return`<span class="nt-tag nt-claude">BUILDING · ~${m} MIN LEFT</span>`;}
   if(p.status==='failed')return'<span class="nt-tag nt-you">NEEDS ATTENTION</span>';if(p.published&&p.test&&p.test.state==='running')return'<span class="nt-tag nt-done">LIVE · A/B TEST</span>';if(p.published)return'<span class="nt-tag nt-done">LIVE</span>';return'<span class="nt-tag nt-next">READY · NOT PUBLISHED</span>';}
 function cardsHtml(){if(!list.length)return`<div class="pg-empty">No pages yet. Press <b>Build a new page</b> and paste a product link.</div>`;
-  return list.map(p=>`<button type="button" class="pg-card" data-pg="${e(p.id)}">${chip(p)}<h3>${e(p.name||p.input.name||p.input.url)}</h3>
+  return list.map(p=>`<button type="button" class="pg-card" data-pg="${e(p.id)}"><div class="pg-badges">${chip(p)}${netBadge(p)}</div><h3>${e(p.name||p.input.name||p.input.url)}</h3>
   <p class="nt-sub">${p.status==='building'?e(((p.phases||[]).find(x=>x.id===p.phase)||{}).label||'Starting'):p.status==='failed'?e(p.error||'Stopped'):'/p/'+e(p.slug)}</p>
   <p class="nt-sub">${p.kind==='info'?'Info advertorial':'Story advertorial'} · ${e(p.created_by||'')} · ${new Date(p.created_at).toLocaleDateString([], {month:'short',day:'numeric'})}</p></button>`).join('');}
 function renderList(){g('pgRows').innerHTML=cardsHtml();
@@ -2824,6 +2825,7 @@ function detailHtml(p){const head=`<div class="nt-head"><button type="button" cl
 let classic=false,nfStep=1;const stepOf={},testDraft={},psAcc={data:null,loading:false};
 const PS_BUILD=[['product','Product','What we\'re selling'],['audience','Audience','Who it\'s for'],['write','Write','Headline and copy'],['photo','Hero photo','The top photo'],['link','Buy link','Your affiliate link'],['ads','Ad account','Which account runs it'],['domain','Domain','Your own address'],['publish','Go live','Final check']];
 const PS_WHAT=[['angle','✍️','Headline','The first line people read. Biggest lever.'],['photo','🖼️','Top photo','Same words, different photo.'],['intro','📖','Opening','The first paragraphs under the photo.'],['offer','💲','Offer','How the price and bundles are pitched.'],['hormozi','🔥','Hormozi offer','Value math, guarantee, "the obvious pick".'],['length','✂️','Shorter page','Same story, tighter.']];
+const netBadge=p=>{const n=String((p.input||{}).network||'').toLowerCase();return`<span class="pg-net${n?'':' none'}" title="Affiliate network for this offer">${e(n?(NET_NAME[n]||n):'No network set')}</span>`;};
 const NET_NAME={jvzoo:'JVZoo',clickbank:'ClickBank',digistore:'Digistore24',buygoods:'BuyGoods',everflow:'Everflow',hwaffiliate:'H&W Affiliate',wealthpay:'WealthPay',other:'Other'};
 function psDone(p,k){switch(k){case'product':return!!p.has_content;case'audience':return!!(p.input&&p.input.audience);case'write':return!!p.has_content&&p.status!=='building'&&p.status!=='failed';
   case'photo':return!!p.hero_image;case'link':return!!p.buy_url;case'ads':return!!p.offer_key;case'domain':return!!p.domain;case'publish':return!!p.published;}return false;}
@@ -2837,7 +2839,7 @@ function ownBar(p){if(!window.NUTRA_HOSTED)return'';
   const sel=isAdm?`<label class="ps-assign">Belongs to <select data-pgassign>${team.map(t=>`<option value="${e(t.email)}"${t.email===(p.assigned_to||'').toLowerCase()?' selected':''}>${e(t.name)}${t.role==='buyer'?'':' (admin)'}</option>`).join('')}${team.some(t=>t.email===(p.assigned_to||'').toLowerCase())?'':`<option selected>${e(ownerName(p))}</option>`}</select></label>`:'';
   const ro=!canEdit&&canWork?`<div class="ps-ro">👁 View only: this page belongs to <b>${e(ownerName(p))}</b>. Ask an admin to assign it to you.</div>`:'';
   return sel||ro?`<div class="ps-own">${ro}${sel}</div>`:'';}
-function psTop(p){return`<button type="button" class="nt-link" data-pgback>← All pages</button><div class="ps-title"><h1>${e(p.name||p.input.name||'New page')}</h1>${chip(p)}</div><span style="flex:1"></span>${ownBar(p)}
+function psTop(p){return`<button type="button" class="nt-link" data-pgback>← All pages</button><div class="ps-title"><h1>${e(p.name||p.input.name||'New page')}</h1>${netBadge(p)}${chip(p)}</div><span style="flex:1"></span>${ownBar(p)}
   <a class="nt-second ps-open" href="/p/${e(p.slug)}" target="_blank" rel="noopener">Open page ↗</a><button type="button" class="nt-link ps-classic" data-psclassic>Classic view</button>`;}
 function psRail(p){const s=psStep(p),n=PS_BUILD.filter(b=>psDone(p,b[0])).length,t=p.test||{};
   const it=(k,l,sub,i,done,badge)=>`<button type="button" class="ps-st${s===k?' on':''}${done?' done':''}" data-ps="${k}"${s===k?' aria-current="step"':''}><span class="ps-n">${done?'':i}</span><span class="ps-l">${l}<small>${sub}</small></span>${badge||''}</button>`;
