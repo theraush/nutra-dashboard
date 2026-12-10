@@ -2,6 +2,18 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-10-team",
+   "date": "2026-12-10",
+   "tag": "new",
+   "t": "Team scoreboard on Home",
+   "d": "One row per media buyer for the dates you pick: spend, sales, commission, profit, ROAS, cost per sale, offers tested and winners. An offer counts for the buyer its page belongs to.",
+   "ru_t": "Рейтинг команды на Главной",
+   "ru_d": "Одна строка на байера за выбранные даты: расход, продажи, комиссия, прибыль, ROAS, цена продажи, сколько офферов протестировано и сколько победителей. Оффер засчитывается байеру, которому принадлежит страница.",
+   "go": {
+    "tab": "overview"
+   }
+  },
+  {
    "id": "u-2026-12-10-golive",
    "date": "2026-12-10",
    "tag": "new",

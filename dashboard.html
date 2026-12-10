@@ -988,6 +988,12 @@ body.noscroll{overflow:hidden;}
 .ps-ro{font-size:13px;color:var(--fg2);background:var(--surface2,#eee);border:1px solid var(--border);border-radius:6px;padding:6px 10px}
 .ps-assign{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--fg2);white-space:nowrap}
 .ps-assign select{border:1px solid var(--border);border-radius:6px;padding:6px 8px;font:inherit;background:var(--surface,#fff);color:var(--fg);max-width:180px}
+/* Team scoreboard */
+.team-card{padding:22px 24px;margin:0 0 18px}.team-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.team-sub,.team-foot{font-size:12.5px;color:var(--fg3);margin-top:2px}.team-foot{margin-top:10px}
+.team-tbl td.pos{color:var(--green,#16A34A);font-weight:600}.team-tbl td.neg{color:var(--red,#DC2626);font-weight:600}
+.team-tbl tr.team-best td{background:rgba(22,163,74,.06)}
+.team-lead{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:4px;background:#DCFCE7;color:#166534;margin-left:6px}
 /* Updates */
 .nav-pill{position:relative}.up-dot{position:absolute;top:9px;left:24px;width:9px;height:9px;border-radius:50%;background:#EF4444;box-shadow:0 0 0 2px var(--surface,#fff)}
 .up-n{display:inline-flex;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#EF4444;color:#fff;font-size:11.5px;font-weight:700;align-items:center;justify-content:center;margin-left:8px;vertical-align:middle}
@@ -1253,6 +1259,13 @@ body.noscroll{overflow:hidden;}
     <div class="ins-bars" id="insBars" role="tablist"></div>
   </section>
   <div class="kpi-grid" id="kpiGrid"></div>
+
+  <section class="card team-card" id="teamCard" hidden>
+    <div class="team-head"><div><div class="clabel" style="font-size:15px;font-weight:600;color:var(--fg)">Team scoreboard</div>
+      <div class="team-sub" id="teamSub">Each media buyer's pages, for the dates above</div></div></div>
+    <div class="tbl-wrap"><table class="ptbl team-tbl"><thead><tr><th>Media buyer</th><th>Spend</th><th>Sales</th><th>Commission</th><th>Profit</th><th>ROAS</th><th>Cost / sale</th><th>Offers tested</th><th>Winners</th></tr></thead><tbody id="teamRows"></tbody></table></div>
+    <div class="team-foot" id="teamFoot"></div>
+  </section>
 
   <!-- Funnel + Rev -->
   <div class="main-cols">
@@ -2016,8 +2029,28 @@ function renderOverview(){
   renderNotes(r);
 
   renderTable(r);
+  renderTeam(r);
   $('fNote').textContent=`Meta numbers: ${fmtRange(r.from,r.to)}, updated ${berlin(DATA_AS_OF)} (Berlin). Checkouts and sales come from the affiliate networks’ postbacks, counted from ${fmtD(JVZ_SINCE)}. Nothing on this page is estimated.`;
 }
+
+// Team scoreboard: offers belong to the media buyer whose page they're linked to (pages.offer_key → assigned_to).
+let teamMap=null,teamLoading=false;
+function renderTeam(r){const card=$('teamCard');if(!card||!window.NUTRA_HOSTED)return;
+  if(!teamMap){if(!teamLoading){teamLoading=true;fetch('/api/pages',{credentials:'same-origin'}).then(x=>x.json()).then(j=>{
+      const names={};(j.team||[]).forEach(t=>names[t.email]=t.name);const m={};
+      (j.pages||[]).forEach(p=>{if(p.offer_key){const em=(p.assigned_to||'').toLowerCase();m[p.offer_key]={email:em,name:names[em]||em||'Unassigned'};}});
+      teamMap={m,names};}).catch(()=>{teamMap={m:{},names:{}};}).finally(()=>{teamLoading=false;renderTeam(curRange());});}return;}
+  const groups={};KEYS.forEach(k=>{const o=teamMap.m[k];const id=o?o.email||'?':'_none';(groups[id]=groups[id]||{name:o?o.name:'Not linked to a page',keys:[]}).keys.push(k);});
+  const rows=Object.entries(groups).map(([id,gp])=>{const a=agg(gp.keys,r.from,r.to),per=gp.keys.map(k=>agg([k],r.from,r.to)).filter(x=>x.spend>0);
+    return{id,name:gp.name,a,profit:a.rev-a.spend,roas:a.spend?a.rev/a.spend:null,cps:a.allSales?a.spend/a.allSales:null,tested:per.length,wins:per.filter(x=>x.rev>x.spend).length};})
+    .filter(x=>x.a.spend>0||x.a.allSales>0||x.id!=='_none').sort((x,y)=>y.profit-x.profit);
+  const linked=Object.keys(teamMap.m).length;card.hidden=!linked;if(!linked)return;
+  const best=rows.filter(x=>x.id!=='_none'&&x.a.spend>0).sort((x,y)=>y.profit-x.profit)[0],lead=best&&rows.filter(x=>x.id!=='_none').length>1;
+  $('teamRows').innerHTML=rows.map(x=>`<tr${lead&&x.id===best.id?' class="team-best"':''}><td><b>${esc(x.name)}</b>${lead&&x.id===best.id?' <span class="team-lead">Leading</span>':''}</td>
+    <td>${fmt(x.a.spend,0)}</td><td>${x.a.allSales}</td><td>${fmt(x.a.rev,0)}</td><td class="${x.profit>=0?'pos':'neg'}">${fmt(x.profit,0)}</td>
+    <td>${x.roas==null?'—':x.roas.toFixed(2)+'×'}</td><td>${fmt(x.cps,2)}</td><td>${x.tested}</td><td>${x.wins}</td></tr>`).join('')||'<tr><td colspan="9" class="st-empty">No spend in these dates.</td></tr>';
+  $('teamSub').textContent=`Each media buyer's pages · ${fmtRange(r.from,r.to)}`;
+  $('teamFoot').textContent='An offer counts for the buyer its page belongs to (link it in the page’s Ad account step). Winner = more commission than spend in these dates. Before other costs.';}
 
 function renderTable(r){
   const cols=view.cols;
