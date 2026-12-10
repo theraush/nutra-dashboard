@@ -1178,7 +1178,7 @@ body.noscroll{overflow:hidden;}
   </div>
   <div class="topbar-right">
     <div class="sb-user" id="sbUser" hidden></div>
-    <div class="data-badge" id="dataBadge" title="When the Meta and JVZoo numbers were last pulled">Meta data · <b>—</b></div>
+    <div class="data-badge" id="dataBadge" title="When the Meta and network numbers were last pulled">Meta data · <b>—</b></div>
     <button type="button" class="icon-btn settings-btn" onclick="switchTab('settings')" title="Settings: pause rules, networks, team" aria-label="Settings"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v1.8M8 12.7v1.8M14.5 8h-1.8M3.3 8H1.5M12.6 3.4l-1.3 1.3M4.7 11.3l-1.3 1.3M12.6 12.6l-1.3-1.3M4.7 4.7L3.4 3.4"/></svg></button>
     <button class="icon-btn" onclick="refresh()" title="Recalculate with your latest manual entries" aria-label="Recalculate">
       <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 8A6 6 0 1 1 8 2a6 6 0 0 0 5 2.6"/><path d="M14 2v3h-3"/></svg>
@@ -1260,7 +1260,7 @@ body.noscroll{overflow:hidden;}
         <div style="display:flex;justify-content:space-between;align-items:flex-start;">
           <div>
             <div class="clabel">Conversion Funnel</div>
-            <div style="font-size:11px;color:var(--fg3);margin-top:1px;">Ad click → your landing page → JVZoo checkout → sale</div>
+            <div style="font-size:11px;color:var(--fg3);margin-top:1px;">Ad click → your landing page → checkout → sale</div>
           </div>
           <button class="menu-btn" data-menu="funnel" aria-haspopup="menu" aria-expanded="false" aria-label="Funnel options">···</button>
         </div>
@@ -1602,7 +1602,7 @@ const BTN_SINCE=Object.values(DATA.jvz||{}).flatMap(o=>Object.entries(o).filter(
 const THR_SINCE=[...Object.values(DATA.ofv||{}).flatMap(o=>Object.keys(o)),BTN_SINCE].sort()[0];
 const TH_DEFAULT={minCtr:0.8,minCt:8,minLpv:200,coClicks:75,coBench:4};
 let TH={...TH_DEFAULT,...(DATA.th||{})};
-const thrSrc=c=>c.btn&&c.ofv?'Button clicks + JVZoo order forms':c.btn?'Your landing page':'JVZoo order forms';
+const thrSrc=c=>c.btn&&c.ofv?'Buy-button clicks + order forms':c.ofv&&!c.btn?'Network order forms':'Buy-button clicks';
 // Offer check: grade the ad, the advertorial and the checkout; one verdict per offer since its test started.
 // Ad grade uses only campaigns that send people to the page (name contains Sales/Conversion/Purchase), not awareness/engagement.
 const SALES_RE=/sales|conver|purchase|\bconv\b/i;
@@ -1677,7 +1677,7 @@ const METRICS={
   lpv:      {label:'Landing page views', f:c=>c.lpv,                                     fmt:fmtN,                   good:true},
   lpvRate:  {label:'Page-load rate',     f:c=>c.clicks?c.lpv/c.clicks*100:null,          fmt:v=>pct(v,0),            good:true, hint:'Share of link clicks that loaded your landing page'},
   cplpv:    {label:'Cost per page view', f:c=>c.lpv?c.spend/c.lpv:null,                  fmt:v=>fmt(v),              good:false},
-  lpCtr:    {label:'Lander click-through', f:c=>c.lpvT?c.through/c.lpvT*100:null,     fmt:v=>v>100?'100%+':pct(v,0),            good:true, jvz:true, hint:'Landing page visitors who clicked a buy button (before button counting started: JVZoo order-form views ÷ page views)'},
+  lpCtr:    {label:'Lander click-through', f:c=>c.lpvT?c.through/c.lpvT*100:null,     fmt:v=>v>100?'100%+':pct(v,0),            good:true, jvz:true, hint:'Landing page visitors who clicked a buy button (before button counting started: order-form views ÷ page views)'},
   through:  {label:'Click-throughs',     f:c=>c.through,                                 fmt:fmtN,                   good:true, jvz:true, hint:'People who clicked a buy button on your landing page'},
   coConv:   {label:'Checkout conversion',f:c=>c.through?c.allSales/c.through*100:null,  fmt:v=>pct(v,1),            good:true, jvz:true, hint:'Sales ÷ click-throughs: how well the vendor checkout closes'},
   checkouts:{label:'Started checkout',    f:c=>c.checkouts,                               fmt:fmtN,                   good:true, jvz:true},
@@ -2075,7 +2075,7 @@ function renderFunnel(){
 function renderLanding(r){
   const on=r.to>=THR_SINCE,from=r.from<THR_SINCE?THR_SINCE:r.from;
   const t0=agg(KEYS,r.from,r.to);
-  $('lpSub').textContent=on?`Page views from the Meta Pixel · click-throughs from ${thrSrc(t0).toLowerCase()} · sales from JVZoo postbacks · ${fmtRange(from,r.to)}${t0.ofv?' · JVZoo counts repeat order-form loads, so click-through can read 100%+ until the landing pages’ own button counts take over':''}`
+  $('lpSub').textContent=on?`Page views from the Meta Pixel · click-throughs from ${thrSrc(t0).toLowerCase()} · sales from network postbacks · ${fmtRange(from,r.to)}${t0.ofv?' · the network counts repeat order-form loads, so click-through can read 100%+ until the landing pages’ own button counts take over':''}`
     :`Click-through tracking starts ${fmtD(THR_SINCE)}, after the dates you picked.`;
   if(!on){$('lpBody').innerHTML='';return;}
   const rows=KEYS.map(k=>({k,a:agg([k],r.from,r.to)})).sort((x,y)=>y.a.lpvT-x.a.lpvT);
@@ -2255,7 +2255,7 @@ function initBadge(){
   const b=$('dataBadge'),hrs=(Date.now()-DATA_AS_OF)/36e5,warn=DATA.warn||[];
   b.innerHTML=`Meta data · <b>${berlin(DATA_AS_OF)}</b>${hrs>3?` · ${Math.round(hrs)}h old`:''}${warn.length?' · ⚠':''}`;
   b.classList.toggle('stale',hrs>3||warn.length>0);
-  b.title=warn.length?warn.join('\n'):(hrs>3?'The hourly sync hasn’t updated this page for a while':'Meta and JVZoo numbers, refreshed hourly');
+  b.title=warn.length?warn.join('\n'):(hrs>3?'The hourly sync hasn’t updated this page for a while':'Meta and network numbers, refreshed hourly');
 }
 document.addEventListener('DOMContentLoaded',()=>{
   initDP();initMenus();initBadge();initAds();initBudgets();stInit();if(window.pgInit)window.pgInit();if(window.scInit)window.scInit();

@@ -2,6 +2,15 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-10-funnel",
+   "date": "2026-12-10",
+   "tag": "better",
+   "t": "Funnel labels work for every network",
+   "d": "The funnel no longer says \"JVZoo\": it shows buy-button clicks, checkout and sales for any network (ClickBank, Everflow, JVZoo…).",
+   "ru_t": "Подписи воронки для всех сетей",
+   "ru_d": "В воронке больше нет «JVZoo»: клики по кнопке «купить», чекаут и продажи для любой сети (ClickBank, Everflow, JVZoo…)."
+  },
+  {
    "id": "u-2026-12-01-roles",
    "date": "2026-12-01",
    "tag": "new",
