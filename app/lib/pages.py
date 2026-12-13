@@ -176,7 +176,7 @@ def check_domain(row):
         why = ('The domain does not point to Vercel yet. Finish step 1 (nameservers can take up to 24 hours).' if ('name' in msg or 'resolve' in msg or 'nodename' in msg)
                else 'No secure connection yet. Vercel issues the certificate a few minutes after step 2.' if 'ssl' in msg or 'certificate' in msg
                else 'Not reachable yet. Check steps 1 and 2, then try again in a few minutes.')
-        return {'ok': True, 'connected': False, 'why': why}
+        return {'ok': True, 'connected': False, 'why': why, 'ssl': 'ssl' in msg or 'certificate' in msg}
 
 
 def list_pages():

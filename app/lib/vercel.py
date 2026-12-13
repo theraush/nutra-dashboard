@@ -66,6 +66,33 @@ def add(name):
         raise
 
 
+def enable_zone(root):
+    """Switch on Vercel DNS for the domain (the dashboard's 'Set up Vercel DNS'). Without it, Vercel's nameservers
+    answer 'no such domain' and no SSL certificate can be made. Safe to repeat."""
+    try:
+        call('PATCH', f'/v3/domains/{urllib.parse.quote(root)}', {'op': 'update', 'zone': True})
+        return True
+    except VercelError as e:
+        if e.status != 404:
+            return False
+    except Exception:
+        return False
+    try:  # not on the team yet: add it as an external domain with its DNS zone on
+        call('POST', '/v7/domains', {'name': root, 'method': 'add', 'zone': True})
+        return True
+    except Exception:
+        return False
+
+
+def issue_cert(root):
+    """Ask Vercel for the SSL certificate of root + *.root (needs the DNS zone on). Safe to repeat."""
+    try:
+        call('POST', '/v8/certs', {'cns': [root, '*.' + root]})
+        return True
+    except Exception:
+        return False
+
+
 def connect(domain):
     """Add example.com and *.example.com (covers www and every future subdomain)."""
     if not configured():
@@ -83,7 +110,8 @@ def connect(domain):
         return {'ok': False, 'error': msg, 'added': added}
     except Exception:
         return {'ok': False, 'error': 'Could not reach Vercel. Try again in a minute.', 'added': added}
-    return {'ok': True, 'added': added}
+    zone = enable_zone(root)
+    return {'ok': True, 'added': added, 'zone': zone}
 
 
 def status(domain):
@@ -96,6 +124,6 @@ def status(domain):
         if not have:
             return {'linked': True, 'added': False}
         cfg = call('GET', f'/v6/domains/{urllib.parse.quote(root)}/config')
-        return {'linked': True, 'added': True, 'dns_ok': not cfg.get('misconfigured', True)}
+        return {'linked': True, 'added': True, 'dns_ok': not cfg.get('misconfigured', True), 'root': root}
     except Exception:
         return {'linked': True, 'added': None}

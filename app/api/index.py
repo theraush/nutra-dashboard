@@ -1,5 +1,5 @@
 """NUTRA dashboard on Vercel: one Python (WSGI) function serves every route (see vercel.json)."""
-import os, sys, json, re, html, hmac, hashlib, urllib.parse, secrets, datetime
+import os, sys, json, re, html, hmac, hashlib, urllib.parse, secrets, datetime, time
 from http.cookies import SimpleCookie
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -228,7 +228,15 @@ def api_pages(env, path, method, p, user):
     if act == 'domain_check':
         r = pages.check_domain(row)
         if row.get('domain') and not r.get('connected'):
-            r['vercel'] = vercel.status(row['domain'])
+            r['vercel'] = vs = vercel.status(row['domain'])
+            if vs.get('added'):  # fix it ourselves: DNS zone on, then the SSL certificate (at most every 10 min per domain)
+                k = f"_system/vercel_fix/{vs.get('root') or row['domain']}"
+                last = (db.kv_data(k) or {}).get('at', 0)
+                if time.time() - last > 600:
+                    db.kv_set(k, {'at': time.time()})
+                    vercel.enable_zone(vs.get('root') or vercel.root_of(row['domain']))
+                    if vs.get('dns_ok') and r.get('ssl'):  # only when HTTPS fails on the certificate (Let's Encrypt limits repeats)
+                        vercel.issue_cert(vs.get('root') or vercel.root_of(row['domain']))
         return jresp(r)
     if act == 'domain_connect':
         if not row.get('domain'):

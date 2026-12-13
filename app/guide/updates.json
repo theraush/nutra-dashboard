@@ -2,6 +2,15 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-13-domain-auto",
+   "date": "2026-12-13",
+   "tag": "fix",
+   "t": "New domains now connect fully by themselves",
+   "d": "Connect in Vercel now also switches on Vercel DNS, and Check connection asks Vercel for the SSL certificate when it's missing. No more manual steps in Vercel: just set the nameservers in Namecheap, press Connect, then Check connection.",
+   "ru_t": "Новые домены подключаются полностью автоматически",
+   "ru_d": "Connect in Vercel теперь сам включает Vercel DNS, а Check connection сам запрашивает SSL-сертификат, если его нет. В Vercel ничего руками делать не нужно: nameservers в Namecheap → Connect → Check connection."
+  },
+  {
    "id": "u-2026-12-11-adacct-required",
    "date": "2026-12-11",
    "tag": "better",

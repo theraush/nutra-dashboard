@@ -96,12 +96,13 @@ check('owner publish (checklist)', st, b, ok=(200, 400))
 # ---------- own domain -> Vercel (stubbed) ----------
 from lib import vercel  # noqa: E402
 VC = []
+DNS_OK = [False]
 def fake_vercel(method, path, body=None):
     VC.append((method, path, (body or {}).get('name')))
     if method == 'POST' and body.get('name') == '*.smoke-domain.com' and len(VC) > 3:
         raise vercel.VercelError(409, 'domain_already_in_use', 'exists')
     if method == 'GET' and '/config' in path:
-        return {'misconfigured': True}
+        return {'misconfigured': not DNS_OK[0]}
     return {'name': (body or {}).get('name') or path.rsplit('/', 1)[-1], 'verified': True}
 vercel.call = fake_vercel
 os.environ['VERCEL_TOKEN'] = 'test'
@@ -111,7 +112,7 @@ st, b = call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/domain', {'d
 check('buyer set domain', st, b)
 st, b = call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/domain_connect', {})
 check('buyer domain_connect', st, b)
-if [x[2] for x in VC if x[0] == 'POST'] != ['smoke-domain.com', '*.smoke-domain.com']:
+if [x[2] for x in VC if x[0] == 'POST' and '/projects/' in x[1]] != ['smoke-domain.com', '*.smoke-domain.com'] or ('PATCH', '/v3/domains/smoke-domain.com', None) not in VC:
     FAIL.append(f'vercel calls wrong: {VC}'); print('FAIL vercel calls wrong', VC)
 st, b = call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/domain_connect', {})
 check('domain_connect again (409 already on project) -> ok', st, b)
@@ -119,6 +120,19 @@ st, b = call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/domain_check
 check('buyer domain_check (with vercel status)', st, b)
 if '"dns_ok": false' not in b and '"dns_ok":false' not in b:
     FAIL.append('domain_check missing vercel status'); print('FAIL domain_check missing vercel status', b[:300])
+DNS_OK[0] = True
+db.q("delete from kv where path like '_system/vercel_fix/%%'")
+_real_check = pages.check_domain
+pages.check_domain = lambda row: {'ok': True, 'connected': False, 'why': 'No secure connection yet.', 'ssl': True}
+st, b = call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/domain_check', {})
+check('domain_check with DNS ok -> asks Vercel for the SSL certificate', st, b)
+if not any(x[0] == 'POST' and x[1] == '/v8/certs' for x in VC):
+    FAIL.append('cert not requested'); print('FAIL cert not requested', VC[-4:])
+n_before = len(VC)
+call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/domain_check', {})
+if any(x[1] == '/v8/certs' for x in VC[n_before:]):
+    FAIL.append('cert retried too soon'); print('FAIL cert retried too soon')
+pages.check_domain = _real_check
 st, b = call('viewer@test.local', 'POST', '/api/pages/pg_smoketest01/domain_connect', {})
 check('viewer domain_connect -> 403', st, b, ok=(403,))
 call('owner@test.local', 'POST', '/api/pages/pg_smoketest01/domain', {'domain': ''})
