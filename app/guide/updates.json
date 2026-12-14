@@ -2,6 +2,15 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-14-checkouts-na",
+   "date": "2026-12-14",
+   "tag": "fix",
+   "t": "Split test: no more misleading 0 checkouts",
+   "d": "Networks like H&W and JVZoo don't report checkouts, so the A/B results now show '—' there instead of 0. Use Buy clicks: that's the people who reached the checkout page.",
+   "ru_t": "Сплит-тест: больше нет ложного «0 чекаутов»",
+   "ru_d": "Сети вроде H&W и JVZoo не присылают чекауты, поэтому в результатах A/B теперь стоит «—», а не 0. Смотри Buy clicks: это люди, дошедшие до страницы оплаты."
+  },
+  {
    "id": "u-2026-12-13-domain-auto",
    "date": "2026-12-13",
    "tag": "fix",

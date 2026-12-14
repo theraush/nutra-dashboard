@@ -1138,6 +1138,7 @@ body.noscroll{overflow:hidden;}
 .pn-ic{width:40px;height:40px;border-radius:10px;background:var(--amber-lt);color:var(--amber);display:grid;place-items:center;flex:none}
 .pn-t{flex:1;min-width:180px;display:flex;flex-direction:column;gap:2px}.pn-t b{font-size:15px}.pn-t span{color:var(--fg2);font-size:13px}
 .pn-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pn-acts .nt-second{min-height:36px;padding:0 14px;font-size:13px}
+.ps-na{color:var(--fg3)}
 /* ── Test Plan ── */
 .tp-wrap{display:flex;flex-direction:column;gap:16px;max-width:1400px}
 .tp-wrap *{border-radius:0}
@@ -2913,7 +2914,7 @@ function abHtml(p){if(!canEdit&&!p.test&&!(p.tests_done||[]).length)return'';con
     const row=(l,f)=>`<tr><td>${l}</td><td class="num">${f(A)}</td><td class="num">${f(B)}</td></tr>`;
     body=`<p style="margin:0"><b>Testing ${e(t.focus_label)}</b> · running ${r.days!=null?r.days+' days':'since '+new Date(t.started_at).toLocaleDateString()} · ${t.auto?'auto-pick <b>on</b>':'auto-pick off'}</p>
     <div class="hi-wrap ab-wrap"><table class="hi-table ab-t"><thead><tr><th></th><th class="num">A (original)</th><th class="num">B (new)</th></tr></thead><tbody>
-    ${row('Visitors',x=>Number(x.views||0).toLocaleString())}${row('Bundle clicks',x=>`${x.clicks||0} <span class="nt-hint">(${pct(x.click_rate)})</span>`)}${row('Checkouts',x=>x.checkouts||0)}${row('Sales',x=>x.sales||0)}${row('Revenue per visitor',x=>'$'+(x.rpv||0).toFixed(2))}</tbody></table></div>
+    ${row('Visitors',x=>Number(x.views||0).toLocaleString())}${row('Bundle clicks',x=>`${x.clicks||0} <span class="nt-hint">(${pct(x.click_rate)})</span>`)}${row('Checkouts',x=>((p.input||{}).network!=='clickbank'&&!A.checkouts&&!B.checkouts)?'<span class="nt-hint">not reported</span>':(x.checkouts||0))}${row('Sales',x=>x.sales||0)}${row('Revenue per visitor',x=>'$'+(x.rpv||0).toFixed(2))}</tbody></table></div>
     ${diffHtml(t,true)}
     <p class="ab-verdict ${r.decided?'win':''}">${e(r.verdict||'Collecting data…')}</p>
     <div class="nt-row"><a class="nt-second ab-a" href="/p/${e(p.slug)}?v=A" target="_blank" rel="noopener">See A ↗</a><a class="nt-second ab-a" href="/p/${e(p.slug)}?v=B" target="_blank" rel="noopener">See B ↗</a></div>
@@ -3070,9 +3071,10 @@ results:p=>{const t=p.test||{};
     return`<section class="card ps-card">${psHead('results','No test running',t.state==='ready'?'Version B is ready. Start it in Split test.':'Start a split test to see A vs B here.')}<div class="nt-row"><button type="button" class="nt-primary" data-ps="test">${t.state==='ready'?'Go to Split test →':'Start a split test →'}</button></div>
     ${past.length?`<div class="ps-past"><b>Past tests</b>${past.map(d=>`<div><b>${e(d.focus_label||d.focus)}</b>: ${e(d.winner)} won${d.how==='auto'?' (auto)':''} · ${new Date(d.ended_at).toLocaleDateString([], {month:'short',day:'numeric'})}</div>`).join('')}</div>`:''}</section>`;}
   const r=t.results||{},A=r.A||{},B=r.B||{},pb=r.prob_b==null?null:r.prob_b,lead=r.leader;
+  const net_=(p.input||{}).network||'',noCo=net_!=='clickbank'&&!A.checkouts&&!B.checkouts;
   const card=(n,x,win)=>`<div class="ps-ab${win?' win':''}"><div class="ps-abh">${n}${win?'<em class="ps-lead-tag">Leading</em>':''}</div><div class="ps-abg">
     <div><small>Visitors</small><b>${Number(x.views||0).toLocaleString()}</b></div><div><small>Buy clicks</small><b>${x.clicks||0}</b> <small class="ps-in">${pct(x.click_rate)}</small></div>
-    <div><small>Checkouts</small><b>${x.checkouts||0}</b></div><div><small>Sales</small><b>${x.sales||0}</b></div><div><small>Revenue / visitor</small><b>$${(x.rpv||0).toFixed(2)}</b></div></div></div>`;
+    <div><small>Checkouts</small>${noCo?`<b class="ps-na">—</b> <small class="ps-in">${e((typeof netChoices==='function'&&netChoices()[net_])||NET_NAME[net_]||net_||'This network')} doesn't report them · see Buy clicks</small>`:`<b>${x.checkouts||0}</b>`}</div><div><small>Sales</small><b>${x.sales||0}</b></div><div><small>Revenue / visitor</small><b>$${(x.rpv||0).toFixed(2)}</b></div></div></div>`;
   return`<section class="card ps-card">${psHead('results',pb==null?'Collecting visitors…':lead+' is ahead',`Testing: <b>${e(t.focus_label||'')}</b> · ${r.days!=null?r.days+' days':'just started'} · auto-pick ${t.auto?'on':'off'}`)}
     <div class="ps-verdict${r.decided?' win':''}">${pb==null?'<span class="ps-big">—</span>':`<span class="ps-big">${Math.round((r.sure||.5)*100)}%</span>`}<div><b>${pb==null?'Needs 50 visitors per version for a first read':'sure '+lead+' is better'}</b><span>${e(r.verdict||'')}</span></div></div>
     ${pb==null?'':`<div class="ps-meter" aria-label="Chance B is better: ${Math.round(pb*100)}%"><i style="width:${(1-pb)*100}%;background:var(--fg3)"></i><i style="width:${pb*100}%;background:var(--green)"></i></div><div class="ps-mlab"><span>A</span><span>B</span></div>`}
