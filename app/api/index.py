@@ -586,6 +586,11 @@ def serve_page(slug, user, env=None, p=None, custom=False):
     if not row or not row.get('content'):
         return Resp(404, 'Not found', 'text/plain')
     if not row['published'] and (not user or custom):
+        if custom:  # the domain works; the page just isn't live yet (team kept reading "Not found" as a broken domain)
+            return Resp(404, '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Not live yet</title>'
+                        '<body style="font-family:system-ui,sans-serif;max-width:520px;margin:15vh auto;padding:0 20px;color:#333">'
+                        '<h1 style="font-size:22px">This page is not live yet</h1><p>The domain is connected and working. '
+                        'The page shows here once it is published (NUTRA dashboard → the page → Go live → Publish).</p></body>', 'text/html; charset=utf-8')
         return Resp(404, 'Not found', 'text/plain')
     t = row.get('test') or {}
     cname = f"ab_{t.get('id')}" if t.get('id') else ''

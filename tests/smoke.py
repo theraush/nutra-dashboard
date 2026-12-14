@@ -119,6 +119,10 @@ st, b = call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/domain', {'d
 check('buyer set domain', st, b)
 st, b = call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/domain_connect', {})
 check('buyer domain_connect', st, b)
+st, b = call(None, 'GET', '/', host='brain.smoke-domain.com')
+check('custom domain, page not published -> friendly 404', st, b, ok=(404,))
+if 'not live yet' not in b:
+    FAIL.append('unpublished custom domain message missing'); print('FAIL unpublished msg', b[:200])
 if [x[2] for x in VC if x[0] == 'POST' and '/projects/' in x[1]] != ['smoke-domain.com', '*.smoke-domain.com'] or ('PATCH', '/v3/domains/smoke-domain.com', 'update') not in VC or ('PATCH', '/v5/certs', 'startOrder') not in VC:
     FAIL.append(f'vercel calls wrong: {VC}'); print('FAIL vercel calls wrong', VC)
 st, b = call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/domain_connect', {})

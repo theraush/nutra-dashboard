@@ -2,6 +2,18 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-14-notlive",
+   "date": "2026-12-14",
+   "tag": "better",
+   "t": "Own domain: clear message before the page is published",
+   "d": "If a page has its own domain but isn't published yet, the domain now says \"This page is not live yet\" instead of \"Not found\", so you know the domain itself works.",
+   "ru_t": "Свой домен: понятное сообщение до публикации",
+   "ru_d": "Если у страницы есть свой домен, но она ещё не опубликована, домен теперь показывает «This page is not live yet» вместо «Not found» — значит, сам домен работает.",
+   "go": {
+    "tab": "pages"
+   }
+  },
+  {
    "id": "u-2026-12-14-results-clear",
    "date": "2026-12-14",
    "tag": "better",
