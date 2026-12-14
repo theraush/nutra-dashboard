@@ -3091,7 +3091,7 @@ function psRender(p){let sh=g('psShell');if(!sh||sh.dataset.id!==p.id){g('pgDeta
   g('psTop').innerHTML=psTop(p);g('psRail').innerHTML=psRail(p);
   const step=psStep(p),m=g('psMain'),box=g('heroBox');
   const hsig=JSON.stringify(p.hero_job||'')+(p.hero_options||[]).map(x=>x.id).join(',')+heroSel.join(',')+heroLike;
-  const msig=step+JSON.stringify(domState[p.id]||'')+JSON.stringify(testDraft[p.id]||'')+((p.hero_job||{}).state||'')+JSON.stringify({...p,hero_options:step==='test'?(p.hero_options||[]).length:0,hero_job:0,hero_brief:0,updated_at:0,log:p.status==='building'?p.log:0});
+  const msig=step+JSON.stringify(domState[p.id]||'')+JSON.stringify(testDraft[p.id]||'')+((p.hero_job||{}).state||'')+(ready.vercel?'v':'')+(ready.images?'i':'')+JSON.stringify({...p,hero_options:step==='test'?(p.hero_options||[]).length:0,hero_job:0,hero_brief:0,updated_at:0,log:p.status==='building'?p.log:0});
   if(g('pgDetail').dataset.sig&&m.dataset.sig===msig){if(box&&box.dataset.sig!==hsig){const f=document.activeElement&&document.activeElement.id==='heroBrief';box.innerHTML=heroInner(p);box.dataset.sig=hsig;if(f&&g('heroBrief'))g('heroBrief').focus();}}
   else{const keep={};['pgChanges','psNote','buyLink','domInput','heroBrief','psAudN'].forEach(id=>{const x=g(id);if(x&&x.value)keep[id]=x.value;});
     const was=m.dataset.step;m.innerHTML=PS[step]?PS[step](p):'';m.dataset.sig=msig;m.dataset.step=step;if(g('heroBox'))g('heroBox').dataset.sig=hsig;
