@@ -71,7 +71,7 @@ roles = [e for e, _ in people]
 # ---------- every role: main GET screens ----------
 for em in roles:
     who = em.split('@')[0]
-    for path in ('/', '/api/health', '/api/pages', '/api/scouts', '/api/plan', '/api/history', '/api/updates', '/api/guide'):
+    for path in ('/', '/api/health', '/api/pages', '/api/scouts', '/api/plan', '/api/networks', '/api/history', '/api/updates', '/api/guide'):
         st, b = call(em, 'GET', path)
         check(f'{who} GET {path}', st, b, ok=(200, 403))
     st, b = call(em, 'POST', '/api/db', {'op': 'all'})
@@ -371,6 +371,28 @@ st, b = call(None, 'POST', '/api/pages/pg_smoketest01/heat')
 check('heat data signed out -> 401', st, b, ok=(401,))
 db.q("delete from heat_clicks where page_id = 'pg_smoketest01'")
 db.q("delete from heat_visits where page_id = 'pg_smoketest01'")
+
+# networks tab: seeded once, admin-only changes
+from lib import netapps  # noqa: E402
+st, b = call('viewer@test.local', 'GET', '/api/networks')
+check('viewer GET /api/networks', st, b)
+if len(json.loads(b).get('items') or []) < 20:
+    FAIL.append('networks seed'); print('FAIL networks seed missing')
+st, b = call('buyer@test.local', 'POST', '/api/networks', {'op': 'create', 'fields': {'name': 'Smoke net'}})
+check('buyer networks create -> 403', st, b, ok=(403,))
+st, b = call('admin@test.local', 'POST', '/api/networks', {'op': 'create', 'fields': {'name': 'Smoke net', 'status': 'reply', 'top': True}})
+check('admin networks create', st, b)
+nid = json.loads(b).get('id')
+st, b = call('admin@test.local', 'POST', '/api/networks', {'op': 'update', 'id': nid, 'fields': {'status': 'approved', 'login_url': 'nope'}})
+check('networks bad login url -> 400', st, b, ok=(400,))
+st, b = call('owner@test.local', 'POST', '/api/networks', {'op': 'update', 'id': nid, 'fields': {'status': 'approved', 'next_step': 'Log in', 'top': False}})
+check('owner networks update', st, b)
+st, b = call('admin@test.local', 'POST', '/api/networks', {'op': 'update', 'id': nid, 'fields': {'status': ['x']}})
+check('networks bad status type -> 400', st, b, ok=(400,))
+st, b = call('owner@test.local', 'POST', '/api/networks', {'op': 'delete', 'id': nid})
+check('owner networks delete', st, b)
+st, b = call('owner@test.local', 'POST', '/api/networks', {'op': 'delete', 'id': 'na_000000000000'})
+check('networks delete missing -> 404', st, b, ok=(404,))
 
 # ---------- Test Plan ----------
 from lib import plan  # noqa: E402

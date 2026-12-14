@@ -36,6 +36,11 @@ https://nutra-dashboard-taupe.vercel.app). Pushing to `main` deploys automatical
     assigned to/created by them; delete + share = admin. Auto: linked page published → testing; its offer archived → killed. Results from
     the page's `offer_key` (snapshot / History summary). Partner link `/plan/<token>` (kv `private/plan_share` {token,on,money,who}), read-only
     server-rendered. Offer Scout "Add to Test Plan"; card "Build the page →" prefills Pages and links `plan_id`.
+  - `lib/netapps.py` — **Networks** tab (sidebar, after Test Plan): every affiliate network we applied to. Table `net_apps`
+    (name, kind, login_url, login = which email (never a password), status, status_at, next_step, contact, notes, top ★). Statuses → groups:
+    approved/active = ok; reply/confirm/unfinished/noemail = us; waiting = them; denied = no; skipped = off. API `/api/networks`
+    (GET any signed-in; POST op create|update|delete = owner/admin only). Seeded once (kv `_system/netapps_seeded`) with the Dec 14, 2026 list.
+    Repo is public: no personal emails/handles in the seed; they're added in the tab.
   - `lib/heat.py` — **Heatmap** (Studio Grow step "Heatmap"): published pages (never for signed-in team) get `HEAT_JS`, which sends one
     beacon on pagehide/hidden to `/api/public/heat` (also on custom domains): visit id, device m|d, A/B code, max scroll %, up to 40 clicks
     (x = px from page centre, y px, page height, short label). Tables `heat_visits` (deepest scroll per visit) and `heat_clicks`; kept 120 days.

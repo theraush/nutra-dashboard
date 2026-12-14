@@ -5,7 +5,7 @@ from http.cookies import SimpleCookie
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from lib import activity
-from lib import db, auth, postback, sync, pages, images, advertorial, agent, infoad, history, abtest, heroes, notify, domainideas, clickbank, accounts, scout, vercel, plan, heat, domwatch  # noqa: E402
+from lib import db, auth, postback, sync, pages, images, advertorial, agent, infoad, history, abtest, heroes, notify, domainideas, clickbank, accounts, scout, vercel, plan, heat, domwatch, netapps  # noqa: E402
 
 STATIC = os.path.join(ROOT, 'static')
 PATH_RE = re.compile(r'^[A-Za-z0-9_\-.~:@+]{1,200}/[A-Za-z0-9_\-.~:@+]{1,200}$')
@@ -461,6 +461,42 @@ def api_plan(env, path, method, p, user):
         r = plan.update(row, fields, admin)
         if r.get('ok') and (p.get('fields') or {}).get('status') and p['fields']['status'] != row['status']:
             activity.log(user, f"Moved {row['name']} to {plan.LABEL.get(p['fields']['status'], '')} in the test plan", 'plan')
+        return jresp(r, 200 if r.get('ok') else 400)
+    return jresp({'ok': False}, 404)
+
+
+def api_networks(env, path, method, p, user):
+    """Networks tab: everyone signed in sees it; only owner/admin change it."""
+    if not user or user['role'] == 'agent':
+        return jresp({'ok': False, 'error': 'signed out'}, 401)
+    admin = auth.is_admin(user)
+    if method == 'GET':
+        return jresp({'ok': True, 'items': netapps.list_all(), 'can_edit': admin,
+                      'statuses': [{'key': k, 'label': v[0], 'group': v[1]} for k, v in netapps.STATUS.items()]})
+    if method != 'POST' or not same_origin(env):
+        return jresp({'ok': False}, 405)
+    if not admin:
+        return jresp({'ok': False, 'error': 'Only an admin can change the networks list.'}, 403)
+    op = p.get('op')
+    if op == 'create':
+        r = netapps.create(p.get('fields') or {}, user) if isinstance(p.get('fields') or {}, dict) else {'ok': False, 'error': 'Bad request'}
+        if r.get('ok'):
+            activity.log(user, f"Added {str((p.get('fields') or {}).get('name') or '')[:60]} to Networks", 'networks')
+        return jresp(r, 200 if r.get('ok') else 400)
+    row = netapps.get(p.get('id'))
+    if not row:
+        return jresp({'ok': False, 'error': 'Not found'}, 404)
+    if op == 'delete':
+        db.q('delete from net_apps where id = %s', (row['id'],))
+        activity.log(user, f"Removed {row['name']} from Networks", 'networks')
+        return jresp({'ok': True})
+    if op == 'update':
+        fields = p.get('fields') or {}
+        if not isinstance(fields, dict):
+            return jresp({'ok': False, 'error': 'Bad request'}, 400)
+        r = netapps.update(row, fields)
+        if r.get('ok') and fields.get('status') and fields['status'] != row['status']:
+            activity.log(user, f"{row['name']}: {netapps.STATUS.get(fields['status'], ('',))[0]} (Networks)", 'networks')
         return jresp(r, 200 if r.get('ok') else 400)
     return jresp({'ok': False}, 404)
 
@@ -1298,6 +1334,8 @@ def route(env):
         return api_scouts(env, path, method, p, user)
     if path == '/api/plan':
         return api_plan(env, path, method, p, user)
+    if path == '/api/networks':
+        return api_networks(env, path, method, p, user)
 
     if path == '/api/admin/import':
         if not user or user['role'] != 'owner' or method != 'POST' or not same_origin(env):

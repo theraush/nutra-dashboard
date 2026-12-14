@@ -1,6 +1,7 @@
 {
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
+  {"id": "u-2026-12-14-networks", "date": "2026-12-14", "tag": "new", "t": "Networks: every affiliate network we applied to, in one list", "d": "New tab under Test Plan. Each network shows its status (approved, needs us, waiting, denied), since when, the next step and who to talk to. Click the boxes on top to see only what needs us. Admins change statuses; everyone else can view.", "ru_t": "Сети: все партнёрские сети, куда мы подавались, в одном списке", "ru_d": "Новая вкладка под Test Plan. У каждой сети видно статус (одобрено, ждут нас, ждём их, отказ), с какого числа, следующий шаг и с кем говорить. Нажмите на блоки сверху, чтобы видеть только то, что ждёт нас. Статусы меняют админы, остальные видят.", "go": {"tab": "networks"}},
   {
    "id": "u-2026-12-14-notlive",
    "date": "2026-12-14",

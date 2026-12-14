@@ -1155,6 +1155,26 @@ body.noscroll{overflow:hidden;}
 .hm-top li{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 8px;background:var(--surface2)}
 .hm-top li span{min-width:0;overflow-wrap:anywhere}.hm-top li em{font-style:normal;font-weight:700}
 .ps-grid.ps-wide,.ps-grid.ps-wide.ps-wide{grid-template-columns:minmax(0,1fr)}.ps-grid.ps-wide>.ps-pv{display:none}
+/* ── Networks ── */
+.nw-kpi{text-align:left;font:inherit;color:inherit;cursor:pointer;border-left:4px solid var(--border)}
+.nw-kpi.us{border-left-color:#DC2626}.nw-kpi.ok{border-left-color:#16A34A}.nw-kpi.them{border-left-color:#94A3B8}.nw-kpi.no{border-left-color:#475569}
+.nw-kpi.on{outline:2px solid var(--fg);outline-offset:-2px}
+.nw-table{background:var(--surface);border:1px solid var(--border);overflow-x:auto}
+.nw-table table{border-collapse:collapse;width:100%;min-width:900px}
+.nw-table th{font-size:12px;color:var(--fg2);text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+.nw-table td{padding:11px 12px;border-bottom:1px solid var(--border);vertical-align:top;font-size:13.5px}
+.nw-table tbody tr{cursor:pointer}.nw-table tbody tr:hover{background:var(--surface2)}
+.nw-table tr.dim td{color:var(--fg3)}.nw-table tr.dim .nw-name b{text-decoration:line-through}
+.nw-star{color:#B45309;font-size:15px;text-align:center}
+.nw-name b{display:block}.nw-name span,.nw-login span,.nw-since{display:block;color:var(--fg2);font-size:12px;margin-top:2px}
+.nw-st{display:inline-flex;align-items:center;gap:7px;font-weight:600;white-space:nowrap}
+.nw-st i{width:10px;height:10px;display:inline-block;background:#94A3B8}
+.nw-st.ok i{background:#16A34A}.nw-st.us i{background:#DC2626}.nw-st.no i{background:#475569}.nw-st.off i{background:#CBD5E1}
+.nw-next{max-width:380px}.nw-contact{max-width:220px;overflow-wrap:anywhere}
+.nw-login a{font-weight:600;color:var(--fg)}
+@media(max-width:860px){.nw-table{border:0;background:none}.nw-table table,.nw-table tbody,.nw-table tr,.nw-table td{display:block;min-width:0;width:auto}
+ .nw-table thead{display:none}.nw-table tr{background:var(--surface);border:1px solid var(--border);margin-bottom:10px;padding:10px 12px;position:relative}
+ .nw-table td{border:0;padding:3px 0}.nw-star{position:absolute;right:12px;top:10px}.nw-table td:empty{display:none}.nw-next{max-width:none}}
 /* ── Test Plan ── */
 .tp-wrap{display:flex;flex-direction:column;gap:16px;max-width:1400px}
 .tp-wrap *{border-radius:0}
@@ -1247,6 +1267,10 @@ body.noscroll{overflow:hidden;}
     <button class="nav-pill" id="tab-plan" onclick="switchTab('plan')">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="2.5" width="13" height="12" rx="1.5"/><path d="M1.5 6h13M5 1v3M11 1v3M4.5 9h2M4.5 11.5h2M9.5 9h2"/></svg>
       <span>Test Plan</span>
+    </button>
+    <button class="nav-pill" id="tab-networks" onclick="switchTab('networks')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="3" r="1.8"/><circle cx="3" cy="12.5" r="1.8"/><circle cx="13" cy="12.5" r="1.8"/><path d="M7 4.6L4 11M9 4.6l3 6.4M4.8 12.5h6.4"/></svg>
+      <span>Networks</span>
     </button>
     <button class="nav-pill" id="tab-pages" onclick="switchTab('pages')">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="1.5" width="11" height="13" rx="1.5"/><path d="M5 5h6M5 8h6M5 11h3.5"/></svg>
@@ -1465,6 +1489,7 @@ body.noscroll{overflow:hidden;}
 <div id="scoutView" hidden><div class="page sc-wrap" id="scRoot"></div></div>
 <!-- ══ TEST PLAN (offers to test, who, when, results; partner link) ══ -->
 <div id="planView" hidden><div class="page tp-wrap" id="tpRoot"></div></div>
+<div id="networksView" hidden><div class="page tp-wrap" id="nwRoot"></div></div>
 <!-- ══ PAGES (Claude page builder) ══ -->
 <div id="pagesView" hidden>
 <div class="page nt-wrap">
@@ -2341,12 +2366,12 @@ function switchTab(tab){
   $('overviewView').hidden=tab!=='overview';
   $('budgetView').hidden=tab!=='budgets';
   $('settingsView').hidden=tab!=='settings';
-  $('testsView').hidden=true;$('scoutView').hidden=tab!=='scout';$('planView').hidden=tab!=='plan';$('pagesView').hidden=tab!=='pages';$('historyView').hidden=tab!=='history';$('accountsView').hidden=tab!=='accounts';
-  ['overview','budgets','scout','plan','pages','accounts','history','updates','settings','guide'].forEach(t=>{const b=$('tab-'+t);if(b)b.classList.toggle('active',t===tab);});
+  $('testsView').hidden=true;$('scoutView').hidden=tab!=='scout';$('planView').hidden=tab!=='plan';$('networksView').hidden=tab!=='networks';$('pagesView').hidden=tab!=='pages';$('historyView').hidden=tab!=='history';$('accountsView').hidden=tab!=='accounts';
+  ['overview','budgets','scout','plan','networks','pages','accounts','history','updates','settings','guide'].forEach(t=>{const b=$('tab-'+t);if(b)b.classList.toggle('active',t===tab);});
   if($('guideView'))$('guideView').hidden=tab!=='guide';$('updatesView').hidden=tab!=='updates';if(tab==='updates'&&window.upShow)window.upShow();if(tab==='guide'&&window.gdShow)window.gdShow();
   if(tab==='accounts'&&window.acShow)window.acShow();if(window.navPagesSync)window.navPagesSync();
   try{$('tab-'+tab).scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}
-  if(tab==='pages'&&window.pgShow)window.pgShow();if(tab==='scout'&&window.scShow)window.scShow();if(tab==='plan'&&window.tpShow)window.tpShow();if(tab==='history'&&window.hiShow)window.hiShow();
+  if(tab==='pages'&&window.pgShow)window.pgShow();if(tab==='scout'&&window.scShow)window.scShow();if(tab==='plan'&&window.tpShow)window.tpShow();if(tab==='networks'&&window.nwShow)window.nwShow();if(tab==='history'&&window.hiShow)window.hiShow();
   document.querySelector('.settings-btn').classList.toggle('on',tab==='settings');
   if(tab==='overview')renderOverview();else if(tab==='budgets')renderBudgets();
 }
@@ -2383,7 +2408,7 @@ function initBadge(){
   b.title=warn.length?warn.join('\n'):(hrs>3?'The hourly sync hasn’t updated this page for a while':'Meta and network numbers, refreshed hourly');
 }
 document.addEventListener('DOMContentLoaded',()=>{
-  initDP();initMenus();initBadge();initAds();initBudgets();stInit();if(window.pgInit)window.pgInit();if(window.scInit)window.scInit();if(window.tpInit)window.tpInit();
+  initDP();initMenus();initBadge();initAds();initBudgets();stInit();if(window.pgInit)window.pgInit();if(window.scInit)window.scInit();if(window.tpInit)window.tpInit();if(window.nwInit)window.nwInit();
   $('focusChip').addEventListener('click',()=>{view.focus=null;fProd='all';rerenderAll();});
   renderOverview();
   let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(activeTab==='overview')redrawSparks();},150);});
@@ -3961,5 +3986,62 @@ window.tpInit=()=>{canWork=['owner','admin','buyer'].includes(me().role)||!windo
   v.addEventListener('dragleave',ev=>{const c=ev.target.closest&&ev.target.closest('[data-tpcol]');if(c&&!c.contains(ev.relatedTarget))c.classList.remove('over');});
   v.addEventListener('drop',ev=>{const c=ev.target.closest('[data-tpcol]');if(!c||!dragId)return;ev.preventDefault();c.classList.remove('over');const id=dragId;dragId=null;move(id,c.dataset.tpcol);});
   v.addEventListener('dragend',()=>{dragId=null;v.querySelectorAll('.tp-col.over').forEach(x=>x.classList.remove('over'));});};
+})();
+(function(){
+const g=id=>document.getElementById(id),e=s=>esc(s==null?'':s);
+let items=[],sts=[],canEdit=false,loaded=false,filt='',openId=null,busy=false,delArm=false;
+async function api(body){const r=await fetch('/api/networks',body?{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(body)}:{credentials:'same-origin'});
+  const j=await r.json().catch(()=>({ok:false,error:'Server error'}));if(!r.ok||j.ok===false)throw new Error(j.error||('Error '+r.status));return j;}
+const GROUPS=[['us','Need us'],['ok','Approved'],['them','Waiting on them'],['no','Denied']];
+const ORDER={us:0,them:1,ok:2,no:3,off:4};
+const fmtD=s=>s?new Date(s+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
+function shown(){return items.filter(x=>!filt||x.group===filt).sort((a,b)=>(b.top-a.top)||(ORDER[a.group]-ORDER[b.group])||a.name.localeCompare(b.name));}
+const st=x=>`<span class="nw-st ${e(x.group)}"><i></i>${e(x.label)}</span>${x.status_at?`<span class="nw-since">since ${e(fmtD(x.status_at))}</span>`:''}`;
+function row(x){return`<tr data-nwopen="${e(x.id)}" tabindex="0"${x.group==='no'||x.group==='off'?' class="dim"':''}>
+  <td class="nw-star">${x.top?'<span title="Top pick">★</span>':''}</td>
+  <td class="nw-name"><b>${e(x.name)}</b><span>${e(x.kind||'')}</span></td>
+  <td>${st(x)}</td>
+  <td class="nw-next">${e(x.next_step||'')}</td>
+  <td class="nw-contact">${e(x.contact||'')}</td>
+  <td class="nw-login">${x.login_url?`<a href="${e(x.login_url)}" target="_blank" rel="noopener" data-nwlink>Log in ↗</a>`:''}<span>${e(x.login||'')}</span></td></tr>`;}
+function drawer(){const x=openId==='new'?{status:'waiting',top:false}:items.find(y=>y.id===openId);if(!x)return'';
+  const dis=canEdit?'':' disabled';
+  return`<div class="tp-scrim" data-nwclose></div><form class="tp-drawer" id="nwForm" role="dialog" aria-modal="true" aria-label="Network">
+  <div class="tp-row" style="justify-content:space-between;align-items:center;margin:0"><span class="tp-hint">${openId==='new'?'New network':'Network'}${canEdit?'':' · view only (admins edit)'}</span><button type="button" class="tp-btn" data-nwclose aria-label="Close">✕</button></div>
+  <h2>${e(x.name||'New network')}</h2>${x.status_at&&openId!=='new'?`<div class="tp-hint">${e(x.label)} since ${e(fmtD(x.status_at))}</div>`:''}
+  <label class="tp-f">Network<input name="name" maxlength="80" required value="${e(x.name||'')}"${dis}></label>
+  <div class="tp-two"><label class="tp-f">Status<select name="status"${dis}>${sts.map(s=>`<option value="${e(s.key)}"${x.status===s.key?' selected':''}>${e(s.label)}</option>`).join('')}</select></label>
+  <label class="tp-f">Type<input name="kind" maxlength="40" placeholder="US CPA" value="${e(x.kind||'')}"${dis}></label></div>
+  <label class="tp-f" style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="top" style="width:auto;margin:0"${x.top?' checked':''}${dis}> ★ Top pick</label>
+  <label class="tp-f">Next step<textarea name="next_step" rows="3" maxlength="400"${dis}>${e(x.next_step||'')}</textarea></label>
+  <label class="tp-f">Manager / contact<input name="contact" maxlength="300" placeholder="Name, email, Telegram" value="${e(x.contact||'')}"${dis}></label>
+  <label class="tp-f">Login page<input name="login_url" type="url" placeholder="https://…" value="${e(x.login_url||'')}"${dis}></label>
+  <label class="tp-f">Login <span class="tp-hint">which email. Never a password.</span><input name="login" maxlength="120" value="${e(x.login||'')}"${dis}></label>
+  <label class="tp-f">Notes<textarea name="notes" rows="3" maxlength="3000"${dis}>${e(x.notes||'')}</textarea></label>
+  <div class="tp-row" style="margin-top:14px">${canEdit?`<button type="submit" class="tp-btn pri"${busy?' disabled':''}>${openId==='new'?'Add network':'Save'}</button>`:''}<span class="tp-sp"></span>${canEdit&&openId!=='new'?`<button type="button" class="tp-btn del" data-nwdel>${delArm?'Click again to delete':'Delete'}</button>`:''}</div></form>`;}
+function render(){const v=g('networksView');if(!v)return;const list=shown(),n=k=>items.filter(x=>x.group===k).length;
+  const body=!loaded?'<p class="tp-empty">Loading…</p>':`<div class="tp-kpis">${GROUPS.map(([k,l])=>`<button type="button" class="tp-kpi nw-kpi ${k}${filt===k?' on':''}" data-nwfilt="${k}"><b>${n(k)}</b><span>${l}</span></button>`).join('')}</div>
+  <div class="nw-table"><table><thead><tr><th style="width:28px"></th><th>Network</th><th style="width:170px">Status</th><th>Next step</th><th>Contact</th><th style="width:170px">Login</th></tr></thead>
+  <tbody>${list.map(row).join('')||'<tr><td colspan="6" class="tp-empty">Nothing here.</td></tr>'}</tbody></table></div>
+  <p class="tp-hint" style="margin:0">${canEdit?'Click a row to change its status or next step.':'Only admins change this list.'} ★ = top picks for US Meta nutra traffic.</p>`;
+  g('nwRoot').innerHTML=`<div class="ph"><div><div class="ph-title">Networks</div><div class="nt-sub">Every affiliate network we applied to, where it stands, and what we still owe them.</div></div></div>
+  <div class="tp-bar"><span class="tp-hint">${filt?`Showing: <b>${e((GROUPS.find(x=>x[0]===filt)||[,''])[1])}</b> · <button type="button" class="nt-link" data-nwfilt="">Show all ${items.length}</button>`:`All ${items.length} networks. Click a box to filter.`}</span><span class="tp-sp"></span>
+  ${canEdit?'<button type="button" class="tp-btn pri" data-nwnew>+ Add network</button>':''}</div>${body}<div id="nwDrawer">${openId?drawer():''}</div>`;}
+function paintDrawer(){const d=g('nwDrawer');if(d)d.innerHTML=openId?drawer():'';}
+async function load(){try{const j=await api();items=j.items||[];sts=j.statuses||[];canEdit=!!j.can_edit;loaded=true;}catch(err){loaded=true;toast('Networks could not load: '+err.message);}}
+async function save(f){const fields={};for(const el of f.elements){if(!el.name)continue;fields[el.name]=el.type==='checkbox'?el.checked:el.value;}busy=true;
+  try{if(openId==='new'){await api({op:'create',fields});toast('Network added');}else{await api({op:'update',id:openId,fields});toast('Saved');}openId=null;await load();}catch(err){toast(err.message);}busy=false;render();}
+window.nwShow=async()=>{render();await load();render();};
+window.nwInit=()=>{const v=g('networksView');if(!v)return;
+  v.addEventListener('click',async ev=>{const t=ev.target;
+    if(t.closest('[data-nwlink]'))return;
+    const f=t.closest('[data-nwfilt]');if(f){filt=filt===f.dataset.nwfilt&&f.classList.contains('nw-kpi')?'':f.dataset.nwfilt;render();return;}
+    if(t.closest('[data-nwnew]')){openId='new';delArm=false;paintDrawer();return;}
+    if(t.closest('[data-nwclose]')){openId=null;paintDrawer();return;}
+    if(t.closest('[data-nwdel]')){if(!delArm){delArm=true;paintDrawer();return;}try{await api({op:'delete',id:openId});toast('Deleted');openId=null;await load();}catch(err){toast(err.message);}render();return;}
+    const op=t.closest('[data-nwopen]');if(op){openId=op.dataset.nwopen;delArm=false;paintDrawer();}});
+  v.addEventListener('submit',ev=>{ev.preventDefault();if(ev.target.id==='nwForm'&&!busy)save(ev.target);});
+  v.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&openId){openId=null;paintDrawer();return;}
+    if(ev.key==='Enter'&&ev.target.matches&&ev.target.matches('tr[data-nwopen]')){ev.preventDefault();openId=ev.target.dataset.nwopen;delArm=false;paintDrawer();}});};
 })();
 </script>
