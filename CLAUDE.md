@@ -72,8 +72,9 @@ https://nutra-dashboard-taupe.vercel.app). Pushing to `main` deploys automatical
     **With every change people will notice, add an entry to `app/guide/updates.json` in the same commit.**
   - **Roles** (Dec 2026, `auth.role_of`/`is_admin`/`can_work`): owner > admin > buyer (media buyer; old stored "editor" = buyer) > viewer.
     Buyers build pages/scouts/rules but change only pages with `pages.assigned_to` = their email (`pages.owns`) and rules with `createdBy` = them;
-    they never delete, archive (`/api/history` op archive → request in kv `config/archive_requests`), manage team, offers, networks, ad accounts
-    or see `private/*`. Pages made before roles were backfilled to the owner; admins reassign via `/api/pages/<id>/assign`.
+    they never delete, archive (`/api/history` op archive → request in kv `config/archive_requests`), manage team, offers or networks,
+    or see `private/*`. Ad accounts: buyers may connect their own Business Managers, link accounts to offers of pages assigned to them,
+    and remove only connections they added (`added_by`); admins do everything. Pages made before roles were backfilled to the owner; admins reassign via `/api/pages/<id>/assign`.
     Activity log: `lib/activity.py` → kv `private/activity` {items}, admin-only `/api/activity`, Settings → Activity.
     kv docs listed by `/api/db` op all must be objects (lists are skipped).
   - `static/dashboard.html` — the page. `static/shim.js` gives it `window.claude.use('db'|'user')` backed by `/api/db`.

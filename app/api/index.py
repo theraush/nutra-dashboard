@@ -1139,18 +1139,38 @@ def route(env):
         if not auth.can_work(user):
             return jresp({'ok': False, 'error': 'Media buyers and admins only'}, 403)
         accounts.setup()
+        admin = auth.is_admin(user)
+        email = str(user.get('email') or '').lower()
+        # media buyers: connect their own Business Managers, link ad accounts to offers of their own pages, remove only what they added
+        my_keys = set() if admin else {r['offer_key'] for r in db.q("select offer_key from pages where offer_key is not null and lower(coalesce(assigned_to,'')) = %s", (email,))}
+        def mark(v):
+            for c in v.get('connections') or []:
+                c['mine'] = (not c.get('builtin')) and (admin or str(c.get('added_by') or '').lower() == email)
+            for o in v.get('offers') or []:
+                o['mine'] = admin or o['key'] in my_keys
+            return {**v, 'can_manage': True, 'is_admin': admin}
         if method == 'GET':
-            return jresp({**accounts.view(fresh=p.get('fresh') == '1' and auth.is_admin(user)), 'can_manage': auth.is_admin(user)})
+            fresh = p.get('fresh') == '1'
+            if fresh and not admin:  # buyers: re-ask Facebook at most every 2 minutes
+                at = (db.kv_data('private/meta/cache') or {}).get('at') or ''
+                try:
+                    fresh = (datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.fromisoformat(at.replace('Z', '+00:00'))).total_seconds() > 120
+                except ValueError:
+                    fresh = True
+            return jresp(mark(accounts.view(fresh=fresh)))
         if not same_origin(env):
             return jresp({'ok': False}, 403)
-        if not auth.is_admin(user):
-            return jresp({'ok': False, 'error': 'Only an admin can connect or change ad accounts.'}, 403)
         op = str(p.get('op') or '')
         if op == 'connect':
             r = accounts.connect(p.get('name'), p.get('token'), user)
         elif op == 'remove':
+            c = accounts.conns().get(str(p.get('id') or '')) or {}
+            if not admin and str(c.get('added_by') or '').lower() != email:
+                return jresp({'ok': False, 'error': 'You can only remove connections you added. Ask an admin.'}, 403)
             r = accounts.remove(str(p.get('id') or ''))
         elif op == 'map':
+            if not admin and str(p.get('key') or '') not in my_keys:
+                return jresp({'ok': False, 'error': 'This offer belongs to someone else\'s page. Ask an admin to change it.'}, 403)
             r = accounts.map_offer(str(p.get('key') or ''), p.get('acct'))
         elif op == 'refresh':
             accounts.refresh(); r = {'ok': True}
@@ -1161,7 +1181,7 @@ def route(env):
         if op in ('connect', 'remove', 'map'):
             activity.log(user, {'connect': f"Connected Facebook: {str(p.get('name') or '')[:60]}", 'remove': 'Removed a Facebook connection',
                                 'map': f"Linked offer {p.get('key')} to ad account {p.get('acct') or '(none)'}"}[op], 'accounts')
-        return jresp({**accounts.view(), 'result': r, 'can_manage': True})
+        return jresp({**mark(accounts.view()), 'result': r})
     if path == '/api/activity':
         if not auth.is_admin(user):
             return jresp({'ok': False}, 403)

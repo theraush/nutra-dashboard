@@ -230,6 +230,38 @@ check('viewer hide -> 403', st, b, ok=(403,))
 st, b = call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/hidden', {'hidden': 'x'})
 check('bad hidden value -> shows all', st, b)
 
+# ---------- ad accounts: media buyers connect their own ----------
+meta.accounts_for = lambda tok, *a, **k: [{'id': '111222333', 'name': 'Smoke acct', 'status': 1, 'currency': 'USD', 'business': 'Smoke BM'}]
+st, b = call('viewer@test.local', 'POST', '/api/accounts', {'op': 'connect', 'name': 'x', 'token': 'EAA' + 'b' * 120})
+check('viewer connect -> 403', st, b, ok=(403,))
+st, b = call('buyer@test.local', 'POST', '/api/accounts', {'op': 'connect', 'name': 'Buyer BM', 'token': 'EAA' + 'b' * 120})
+check('buyer connects Facebook', st, b)
+cid = json.loads(b).get('result', {}).get('id')
+mine = [c for c in json.loads(b).get('connections', []) if c.get('id') == cid]
+if not mine or not mine[0].get('mine'):
+    FAIL.append('buyer connection not marked mine'); print('FAIL buyer connection not marked mine')
+db.q("insert into offers (key, name, offer, network) values ('smoke-own', 'Smoke own', 'Smoke own', 'hwaffiliate') on conflict (key) do nothing")
+db.q("insert into offers (key, name, offer, network) values ('smoke-other', 'Smoke other', 'Smoke other', 'hwaffiliate') on conflict (key) do nothing")
+db.q("update pages set offer_key = 'smoke-own', assigned_to = 'buyer@test.local' where id = 'pg_smoketest01'")
+st, b = call('buyer@test.local', 'POST', '/api/accounts', {'op': 'map', 'key': 'smoke-own', 'acct': '111222333'})
+check('buyer links own offer to account', st, b)
+st, b = call('buyer@test.local', 'POST', '/api/accounts', {'op': 'map', 'key': 'smoke-other', 'acct': '111222333'})
+check("buyer links someone else's offer -> 403", st, b, ok=(403,))
+st, b = call('admin@test.local', 'POST', '/api/accounts', {'op': 'connect', 'name': 'Admin BM', 'token': 'EAA' + 'c' * 120})
+check('admin connects Facebook', st, b)
+aid = json.loads(b).get('result', {}).get('id')
+st, b = call('buyer@test.local', 'POST', '/api/accounts', {'op': 'remove', 'id': aid})
+check("buyer removes admin's connection -> 403", st, b, ok=(403,))
+st, b = call('buyer@test.local', 'POST', '/api/accounts', {'op': 'remove', 'id': cid})
+check('buyer removes own connection', st, b)
+st, b = call('buyer@test.local', 'GET', '/api/accounts')
+check('buyer GET accounts', st, b)
+call('owner@test.local', 'POST', '/api/accounts', {'op': 'remove', 'id': aid})
+call('owner@test.local', 'POST', '/api/accounts', {'op': 'map', 'key': 'smoke-own', 'acct': ''})
+db.q("delete from offers where key in ('smoke-own', 'smoke-other')")
+db.q("update pages set offer_key = null where id = 'pg_smoketest01'")
+meta.accounts_for = lambda *a, **k: []
+
 # ---------- heatmap ----------
 heat_mod = __import__('lib.heat', fromlist=['setup']); heat_mod.setup()
 db.q("delete from heat_clicks where page_id = 'pg_smoketest01'")

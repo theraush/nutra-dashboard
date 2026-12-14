@@ -2,6 +2,15 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-14-buyer-accounts",
+   "date": "2026-12-14",
+   "tag": "better",
+   "t": "Media buyers can connect their own Facebook ad accounts",
+   "d": "Ad accounts → + Connect Facebook now works for media buyers too. You can link ad accounts to the offers of your own pages and remove connections you added. Admins still manage everything.",
+   "ru_t": "Медиабаеры могут сами подключать рекламные аккаунты Facebook",
+   "ru_d": "Ad accounts → + Connect Facebook теперь работает и для медиабаеров. Можно привязывать аккаунты к офферам своих страниц и удалять подключения, которые добавил сам. Админы по-прежнему управляют всем."
+  },
+  {
    "id": "u-2026-12-14-heatmap",
    "date": "2026-12-14",
    "tag": "new",
