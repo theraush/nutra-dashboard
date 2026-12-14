@@ -5,7 +5,7 @@ from http.cookies import SimpleCookie
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from lib import activity
-from lib import db, auth, postback, sync, pages, images, advertorial, agent, infoad, history, abtest, heroes, notify, domainideas, clickbank, accounts, scout, vercel, plan  # noqa: E402
+from lib import db, auth, postback, sync, pages, images, advertorial, agent, infoad, history, abtest, heroes, notify, domainideas, clickbank, accounts, scout, vercel, plan, heat  # noqa: E402
 
 STATIC = os.path.join(ROOT, 'static')
 PATH_RE = re.compile(r'^[A-Za-z0-9_\-.~:@+]{1,200}/[A-Za-z0-9_\-.~:@+]{1,200}$')
@@ -155,7 +155,7 @@ def api_pages(env, path, method, p, user):
             scout.setup()
             db.q('update scouts set page_id = %s, updated_at = now() where id = %s', (made['id'], inp['scout_id']))
         return jresp({'ok': True, 'page': pages.public(made)})
-    m = re.fullmatch(r'/api/pages/(pg_[A-Za-z0-9]{8,20})(?:/(status|changes|publish|delete|retry|stop|reopen|redo_images|dismiss|abtest|heroes|domain|domain_check|domain_connect|domain_ideas|buy_link|audience|offer|assign|network|pixel|hidden))?', path)
+    m = re.fullmatch(r'/api/pages/(pg_[A-Za-z0-9]{8,20})(?:/(status|changes|publish|delete|retry|stop|reopen|redo_images|dismiss|abtest|heroes|domain|domain_check|domain_connect|domain_ideas|buy_link|audience|offer|assign|network|pixel|hidden|heat))?', path)
     if not m:
         return jresp({'ok': False}, 404)
     row = pages.get(m.group(1))
@@ -164,6 +164,12 @@ def api_pages(env, path, method, p, user):
     act = m.group(2) or 'status'
     if act == 'status':
         return jresp({'ok': True, 'page': pages.public(heroes.check(abtest.check_building(pages.check(row))))})
+    if act == 'heat':  # read-only: everyone on the team may look
+        try:
+            days = int(p.get('days') or 30)
+        except (TypeError, ValueError):
+            days = 30
+        return jresp({'ok': True, 'heat': heat.data(row['id'], str(p.get('device') or 'm'), str(p.get('v') or 'all'), days)})
     if not editor:
         return jresp({'ok': False, 'error': 'View only'}, 403)
     pname = row.get('name') or row.get('slug') or row['id']
@@ -574,8 +580,9 @@ def serve_page(slug, user, env=None, p=None, custom=False):
         html_ = infoad.render(content, row['id'], preview=not row['published'], date=d, hidden=row.get('hidden'))
     else:
         html_ = advertorial.render(content, row['id'], preview=not row['published'])
-    if row['published'] and not user:  # the team's own visits don't go to Facebook
+    if row['published'] and not user:  # the team's own visits don't go to Facebook or the heatmap
         html_ = pages.with_pixel(html_, row.get('pixel_id'))
+        html_ = heat.with_heat(html_, row['id'])
     if code and not user:
         html_ = html_.replace('</body>', abtest.AB_JS.replace('__CODE__', json.dumps(code)).replace('__PAGE__', json.dumps(row['id'])) + '</body>', 1)
     return Resp(200, html_, headers=hdrs)
@@ -592,6 +599,20 @@ def page_view(env, body):
         code = str(d.get('v') or '')
         if row and row['published'] and t.get('state') == 'running' and code[:4] == t.get('id'):
             abtest.count_view(row['id'], code)
+    except Exception:
+        pass
+    return Resp(204, b'', 'text/plain')
+
+
+def heat_beacon(env, body):
+    src = env.get('HTTP_ORIGIN') or env.get('HTTP_REFERER') or ''
+    if urllib.parse.urlparse(src).netloc != env.get('HTTP_HOST'):
+        return Resp(204, b'', 'text/plain')
+    try:
+        d = json.loads(body[:20000] or b'{}')
+        row = pages.get(str(d.get('page') or ''))
+        if row and row['published'] and isinstance(d, dict):
+            heat.record(d, row)
     except Exception:
         pass
     return Resp(204, b'', 'text/plain')
@@ -841,6 +862,8 @@ def route(env):
             return page_click(env, body)
         if path == '/api/public/page-view':
             return page_view(env, body)
+        if path == '/api/public/heat':
+            return heat_beacon(env, body)
         m_up2 = re.fullmatch(r'/u/([A-Za-z0-9_-]{20,40})(?:\.(?:jpg|png|webp))?', path)
         if m_up2 and method in ('GET', 'HEAD'):
             r = db.q1('select mime, data from uploads where id = %s', (m_up2.group(1),))
@@ -1093,6 +1116,8 @@ def route(env):
         return page_click(env, body)
     if path == '/api/public/page-view':
         return page_view(env, body)
+    if path == '/api/public/heat':
+        return heat_beacon(env, body)
     m_demo = re.fullmatch(r'/demo/([a-z0-9-]{1,60})', path)
     if m_demo and method in ('GET', 'HEAD') and os.path.isfile(os.path.join(STATIC, 'demo', m_demo.group(1) + '.html')):
         return Resp(200, read_static('demo/' + m_demo.group(1) + '.html'), headers=[('X-Robots-Tag', 'noindex'), ('Cache-Control', 'public, max-age=60')])

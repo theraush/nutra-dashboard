@@ -960,7 +960,7 @@ body.noscroll{overflow:hidden;}
 @media (max-width:760px){.ac-map{grid-template-columns:1fr}.ac-arrow{display:none}}
 
 @media (min-width:861px){
-  .ps-grid{grid-template-columns:minmax(0,1fr) 360px}.ps-grid>.ps-rail{display:none}.ps-grid.ps-new{grid-template-columns:230px minmax(0,760px)}.ps-grid.ps-new>.ps-rail{display:flex}
+  .ps-grid{grid-template-columns:minmax(0,1fr) 360px}.ps-grid>.ps-rail{display:none}.ps-grid.ps-wide{grid-template-columns:minmax(0,1fr)}.ps-grid.ps-new{grid-template-columns:230px minmax(0,760px)}.ps-grid.ps-new>.ps-rail{display:flex}
   .nav-steps{display:flex;flex-direction:column;gap:1px;margin:2px 0 6px 10px;padding-left:10px;border-left:1.5px dashed var(--border)}
   .nav-steps button{padding:5px 8px;font-size:12.5px}.nav-steps button em{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--border);flex:none;display:grid;place-items:center;font-style:normal;font-size:8px;color:#fff}
   .nav-steps button.done em{background:var(--green);border-color:var(--green)}.nav-steps button.done em::after{content:"✓"}
@@ -1139,6 +1139,22 @@ body.noscroll{overflow:hidden;}
 .pn-t{flex:1;min-width:180px;display:flex;flex-direction:column;gap:2px}.pn-t b{font-size:15px}.pn-t span{color:var(--fg2);font-size:13px}
 .pn-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pn-acts .nt-second{min-height:36px;padding:0 14px;font-size:13px}
 .ps-na{color:var(--fg3)}
+.hm-bar{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 14px}
+.hm-seg{display:inline-flex;border:1px solid var(--border);background:var(--surface)}
+.hm-seg button{border:0;background:none;padding:7px 12px;font:inherit;font-size:13px;font-weight:500;color:var(--fg2);cursor:pointer}
+.hm-seg button.on{background:var(--fg);color:var(--surface)}
+.hm-wrap{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.hm-stage{position:relative;overflow:hidden;border:1px solid var(--border);background:#fff;flex:none;max-width:100%}
+.hm-stage iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none;background:#fff}
+.hm-stage canvas{position:absolute;left:0;top:0;pointer-events:none}
+.hm-labels{position:absolute;inset:0;pointer-events:none}
+.hm-line{position:absolute;left:0;right:0;border-top:2px dashed rgba(0,0,0,.55)}
+.hm-line span{position:absolute;right:6px;top:4px;background:rgba(17,17,24,.85);color:#fff;font-size:11.5px;font-weight:600;padding:2px 6px}
+.hm-side{flex:1;min-width:200px;position:sticky;top:16px}
+.hm-top{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:4px}
+.hm-top li{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 8px;background:var(--surface2)}
+.hm-top li span{min-width:0;overflow-wrap:anywhere}.hm-top li em{font-style:normal;font-weight:700}
+.ps-grid.ps-wide,.ps-grid.ps-wide.ps-wide{grid-template-columns:minmax(0,1fr)}.ps-grid.ps-wide>.ps-pv{display:none}
 /* ── Test Plan ── */
 .tp-wrap{display:flex;flex-direction:column;gap:16px;max-width:1400px}
 .tp-wrap *{border-radius:0}
@@ -2977,7 +2993,7 @@ function psRail(p){const s=psStep(p),n=PS_BUILD.filter(b=>psDone(p,b[0])).length
   return`<div class="ps-rh">Build the page</div><div class="ps-prog"><i style="width:${n/PS_BUILD.length*100}%"></i></div><div class="ps-progt">${n} of ${PS_BUILD.length} done</div>`
     +PS_BUILD.map((b,i)=>it(b[0],b[1],b[2],i+1,psDone(p,b[0]))).join('')
     +`<div class="ps-rh">Grow</div>`+it('test','Split test',tsub,'A/B',false,t.state==='running'?'<em class="ps-live">LIVE</em>':t.state==='ready'?'<em class="ps-rdy">READY</em>':'')
-    +it('results','Results',rsub,'%',false);}
+    +it('results','Results',rsub,'%',false)+it('heat','Heatmap','Clicks and scroll','🔥',false);}
 function psHead(k,title,lead){const i=PS_BUILD.findIndex(b=>b[0]===k);return`<div class="ps-eye">${i>=0?`Step ${i+1} of ${PS_BUILD.length}`:'Grow'}</div><h2 class="ps-h">${title}</h2>${lead?`<p class="ps-lead">${lead}</p>`:''}`;}
 const heroSkip={};
 function heroGate(p){if(!canEdit||p.published||!p.has_content)return'';if((p.hero_job||{}).state==='building')return'busy';
@@ -3066,6 +3082,7 @@ test:p=>{const t=p.test;
     :`<label class="nt-f">${d.what==='angle'?'Your headline for B <span class="nt-hint">optional; leave empty and Claude writes a new one</span>':'Your idea for B <span class="nt-hint">optional</span>'}<textarea id="psNote" rows="3" maxlength="500" placeholder="${d.what==='angle'?'e.g. Forgetting names lately? It\'s usually not your memory. It\'s your mornings.':'e.g. lead with the 60-day return policy'}">${e(d.note||'')}</textarea></label>`}
     <div class="ps-foot"><button type="button" class="nt-link" data-psstage="0">← Back</button><span style="flex:1"></span><button type="button" class="nt-primary" data-psmake${d.what==='photo'&&!d.photo?' disabled':''}>${d.what==='photo'?'Make version B':'Have Claude write B'} →</button></div>
     ${d.what!=='photo'?'<p class="nt-hint" style="margin:8px 0 0;text-align:right">About 5–8 minutes. Then you check A and B and press Start.</p>':''}</section>`;},
+heat:p=>heatHtml(p),
 results:p=>{const t=p.test||{};
   if(t.state!=='running'){const past=(p.tests_done||[]).slice().reverse();
     return`<section class="card ps-card">${psHead('results','No test running',t.state==='ready'?'Version B is ready. Start it in Split test.':'Start a split test to see A vs B here.')}<div class="nt-row"><button type="button" class="nt-primary" data-ps="test">${t.state==='ready'?'Go to Split test →':'Start a split test →'}</button></div>
@@ -3083,6 +3100,42 @@ results:p=>{const t=p.test||{};
     <div class="nt-row"><a class="nt-second ab-a" href="/p/${e(p.slug)}?v=A" target="_blank" rel="noopener">See A ↗</a><a class="nt-second ab-a" href="/p/${e(p.slug)}?v=B" target="_blank" rel="noopener">See B ↗</a></div>
     ${canEdit?`<div class="ps-foot"><button type="button" class="nt-second" data-ab="pick" data-w="A">Keep A, end test</button><label class="ab-auto" style="margin:0"><input type="checkbox" id="abAutoRun"${t.auto?' checked':''}> Auto-pick</label><span style="flex:1"></span><button type="button" class="nt-primary" data-ab="pick" data-w="B">Pick B for everyone</button></div>`:''}</section>`;}};
 let pvMode='desktop',pvKey='';
+// ── Heatmap (Grow → Heatmap): clicks + scroll reach per device and A/B version ──
+const heatSt={};
+function heatOpts(p){return heatSt[p.id]||(heatSt[p.id]={dev:'m',v:'all',mode:'click',days:30,data:null,loading:false,err:''});}
+function heatHtml(p){const s=heatOpts(p),t=p.test||{},hasAB=t.state==='running'||(p.tests_done||[]).length;
+  const seg=(k,opts)=>`<div class="hm-seg">${opts.map(([v,l])=>`<button type="button" data-hm="${k}:${v}"${String(s[k])===String(v)?' class="on"':''}>${l}</button>`).join('')}</div>`;
+  const d=s.data,lead=!p.published?'This page is not live yet. The heatmap fills once visitors arrive.':d?`${Number(d.visits).toLocaleString()} visit${d.visits===1?'':'s'} · ${Number(d.clicks_total).toLocaleString()} click${d.clicks_total===1?'':'s'} · last ${d.days} days`:'Loading…';
+  return`<section class="card ps-card">${psHead('heat','Heatmap',e(lead))}
+  <div class="hm-bar">${seg('mode',[['click','Clicks'],['scroll','Scroll']])}${seg('dev',[['m','📱 Phone'],['d','🖥 Desktop']])}${hasAB?seg('v',[['all','A + B'],['A','A'],['B','B']]):''}${seg('days',[[7,'7 days'],[30,'30 days'],[90,'90 days']])}</div>
+  ${s.err?`<p class="hi-neg">${e(s.err)}</p>`:''}
+  <div class="hm-wrap"><div class="hm-stage" id="hmStage"><iframe id="hmFrame" title="Page" scrolling="no" tabindex="-1"></iframe><canvas id="hmCanvas"></canvas><div id="hmLabels" class="hm-labels"></div></div>
+  <aside class="hm-side" id="hmSide"></aside></div>
+  <p class="nt-hint" style="margin:10px 0 0">Your own visits on nutra.palmtreemedia.co (signed in) are not counted; on your own domain, open the page once with <code>?notrack=1</code> to stop counting your phone/computer. Clicks are placed where they happened on the page; scroll shows the share of visitors who saw each part.</p></section>`;}
+async function heatLoad(p){const s=heatOpts(p),req=s.req=(s.req||0)+1;s.loading=true;s.err='';
+  try{const j=await api(`/api/pages/${p.id}/heat`,{device:s.dev,v:s.v,days:s.days});if(req!==s.req)return;s.data=j.heat;}catch(err){if(req!==s.req)return;s.err=err.message;}s.loading=false;
+  if(openId===p.id&&(g('psShell')||{dataset:{}}).dataset.id===p.id&&psStep(p)==='heat'){const m=g('psMain');if(m){m.innerHTML=heatHtml(p);heatFrame(p);}}}
+function heatFrame(p){const s=heatOpts(p),st=g('hmStage'),fr=g('hmFrame');if(!st||!fr)return;
+  const W=s.dev==='m'?390:1280,avail=Math.max(280,(st.parentElement.clientWidth||700)-(window.innerWidth>900?250:0)),sc=Math.min(1,avail/W);
+  st.style.width=W*sc+'px';fr.style.width=W+'px';fr.style.transform=`scale(${sc})`;fr.dataset.sc=sc;
+  const v=s.v==='B'?'B':s.v==='A'?'A':'';fr.onload=()=>{let H=2000;try{const d=fr.contentDocument;H=Math.max(d.body.scrollHeight,d.documentElement.scrollHeight);}catch(x){}
+    fr.style.height=H+'px';st.style.height=H*sc+'px';heatPaint(p,W,H,sc);setTimeout(()=>{try{const d=fr.contentDocument,H2=Math.max(d.body.scrollHeight,d.documentElement.scrollHeight);if(Math.abs(H2-H)>40){fr.style.height=H2+'px';st.style.height=H2*sc+'px';heatPaint(p,W,H2,sc);}}catch(x){}},1500);};
+  fr.src=`/p/${encodeURIComponent(p.slug)}${v?'?v='+v:''}`;heatSide(p);}
+function heatSide(p){const s=heatOpts(p),d=s.data,b=g('hmSide');if(!b)return;if(!d){b.innerHTML='';return;}
+  if(s.mode==='scroll'){const r=d.reach||[],at=q=>{let i=r.findIndex(x=>x<q);return i<0?100:i*5;};
+    b.innerHTML=`<b>How far people read</b>${r.length?`<ul class="hm-top"><li><span>Reach the middle</span><em>${r[10]}%</em></li><li><span>Reach the bundles area</span><em>${r[16]}%</em></li><li><span>Reach the very end</span><em>${r[20]}%</em></li><li><span>Half are gone by</span><em>${at(50)}% of the page</em></li></ul>`:'<p class="nt-hint">No visits yet.</p>'}`;return;}
+  b.innerHTML=`<b>Most clicked</b>${(d.top||[]).length?`<ul class="hm-top">${d.top.map(x=>`<li><span>${e(x.label)}</span><em>${x.n}</em></li>`).join('')}</ul>`:'<p class="nt-hint">No clicks yet.</p>'}`;}
+function heatPaint(p,W,H,sc){const s=heatOpts(p),d=s.data,cv=g('hmCanvas'),lb=g('hmLabels');if(!cv||!d)return;
+  const cw=Math.round(W*sc),ch=Math.round(H*sc);cv.width=cw;cv.height=ch;cv.style.width=cw+'px';cv.style.height=ch+'px';const c=cv.getContext('2d');c.clearRect(0,0,cw,ch);if(lb)lb.innerHTML='';
+  if(s.mode==='scroll'){const r=d.reach||[];if(!r.length)return;const col=pc=>{const h=pc>=75?0:pc>=50?30:pc>=25?50:pc>=10?200:230;return`hsla(${h},85%,50%,0.32)`;};
+    for(let i=0;i<20;i++){c.fillStyle=col(r[i+1]);c.fillRect(0,ch*i/20,cw,ch/20+1);}
+    if(lb)lb.innerHTML=[75,50,25].map(q=>{let i=r.findIndex(x=>x<q);if(i<0)return'';return`<div class="hm-line" style="top:${(i*5/100)*ch}px"><span>${q}% of visitors get here</span></div>`;}).join('');return;}
+  const pts=d.clicks||[];if(!pts.length)return;const R=Math.max(10,22*sc*(s.dev==='m'?1.6:1)),off=document.createElement('canvas');off.width=cw;off.height=ch;const o=off.getContext('2d');
+  pts.forEach(([x,yr,y])=>{const px=(W/2+x)*sc,py=(yr!=null?yr*H:y)*sc;if(px<0||px>cw||py<0||py>ch)return;const gr=o.createRadialGradient(px,py,0,px,py,R);gr.addColorStop(0,'rgba(0,0,0,0.35)');gr.addColorStop(1,'rgba(0,0,0,0)');o.fillStyle=gr;o.fillRect(px-R,py-R,R*2,R*2);});
+  const img=o.getImageData(0,0,cw,ch),a=img.data;let mx=0;for(let i=3;i<a.length;i+=4)if(a[i]>mx)mx=a[i];if(!mx)return;
+  for(let i=0;i<a.length;i+=4){const v=a[i+3]/mx;if(v<0.04){a[i+3]=0;continue;}const h=(1-v)*240;const [rr,gg,bb]=hsl2rgb(h/360,1,0.5);a[i]=rr;a[i+1]=gg;a[i+2]=bb;a[i+3]=Math.round(80+v*150);}
+  c.putImageData(img,0,0);}
+function hsl2rgb(h,s,l){const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))));};return[f(0),f(8),f(4)];}
 function psPreview(p){const f=g('psFrame');if(!f)return;const fr=f.querySelector('iframe');
   document.querySelectorAll('[data-pspv]').forEach(b=>b.classList.toggle('on',b.dataset.pspv===pvMode));f.classList.toggle('phone',pvMode==='phone');
   const src=p.has_content?'/p/'+p.slug+'?t='+encodeURIComponent(p.updated_at||''):'';const key=src+pvMode;
@@ -3091,22 +3144,25 @@ function psPreview(p){const f=g('psFrame');if(!f)return;const fr=f.querySelector
   const w=pvMode==='phone'?390:1280,box=f.clientWidth||340;f.style.setProperty('--k',String((pvMode==='phone'?Math.min(box,300):box)/w));}
 function psRender(p){let sh=g('psShell');if(!sh||sh.dataset.id!==p.id){g('pgDetail').innerHTML=psShell(p);pvKey='';g('pgDetail').dataset.sig='';}
   g('psTop').innerHTML=psTop(p);g('psRail').innerHTML=psRail(p);
-  const step=psStep(p),m=g('psMain'),box=g('heroBox');
+  const step=psStep(p),m=g('psMain'),box=g('heroBox');{const gr=g('psShell').querySelector('.ps-grid');if(gr)gr.classList.toggle('ps-wide',step==='heat');}
   const hsig=JSON.stringify(p.hero_job||'')+(p.hero_options||[]).map(x=>x.id).join(',')+heroSel.join(',')+heroLike;
-  const msig=step+JSON.stringify(domState[p.id]||'')+JSON.stringify(testDraft[p.id]||'')+((p.hero_job||{}).state||'')+(ready.vercel?'v':'')+(ready.images?'i':'')+JSON.stringify({...p,hero_options:step==='test'?(p.hero_options||[]).length:0,hero_job:0,hero_brief:0,updated_at:0,log:p.status==='building'?p.log:0});
+  const msig=step==='heat'?'heat'+p.id+p.published+p.slug+((p.test||{}).state||'')+(p.tests_done||[]).length:step+JSON.stringify(domState[p.id]||'')+JSON.stringify(testDraft[p.id]||'')+((p.hero_job||{}).state||'')+(ready.vercel?'v':'')+(ready.images?'i':'')+JSON.stringify({...p,hero_options:step==='test'?(p.hero_options||[]).length:0,hero_job:0,hero_brief:0,updated_at:0,log:p.status==='building'?p.log:0});
   if(g('pgDetail').dataset.sig&&m.dataset.sig===msig){if(box&&box.dataset.sig!==hsig){const f=document.activeElement&&document.activeElement.id==='heroBrief';box.innerHTML=heroInner(p);box.dataset.sig=hsig;if(f&&g('heroBrief'))g('heroBrief').focus();}}
   else{const keep={};['pgChanges','psNote','buyLink','domInput','heroBrief','psAudN'].forEach(id=>{const x=g(id);if(x&&x.value)keep[id]=x.value;});
     const was=m.dataset.step;m.innerHTML=PS[step]?PS[step](p):'';m.dataset.sig=msig;m.dataset.step=step;if(g('heroBox'))g('heroBox').dataset.sig=hsig;
+    if(step==='heat'){const hs=heatOpts(p);if(hs.data)heatFrame(p);if(!hs.loading)heatLoad(p);}
     Object.entries(keep).forEach(([id,v])=>{const x=g(id);if(x&&was===step)x.value=v;});}
   g('pgDetail').dataset.sig='x';psPreview(p);if(window.navPagesSync)window.navPagesSync();}
 function psGo(k){const p=list.find(x=>x.id===openId);if(!p)return;
-  const order=PS_BUILD.map(b=>b[0]).concat(['test','results']),ai=order.indexOf(k),pi=order.indexOf('photo');
+  const order=PS_BUILD.map(b=>b[0]).concat(['test','results','heat']),ai=order.indexOf(k),pi=order.indexOf('photo');
   const gt=heroGate(p);if(ai>pi&&gt){toast(gt==='busy'?'Wait until the hero photos are done':'Pick a top photo first, or press Skip');if(stepOf[p.id]==='photo')return;k='photo';}
   stepOf[p.id]=k;g('pgDetail').dataset.sig='';render();const t=g('psShell');if(t&&window.scrollY>t.offsetTop)window.scrollTo({top:t.offsetTop-10,behavior:'smooth'});}
 function secHtml(p){const ss=p.sections||[];if(!ss.length)return'';const hid=new Set(p.hidden||[]),n=ss.filter(s=>hid.has(s.id)).length;
   return`<section class="card ps-card"><b>Show or hide parts of the page</b><p class="nt-hint" style="margin:4px 0 10px">Untick a part to remove it from the page. Nothing is deleted: tick it again to bring it back. The bundles and buy buttons always stay.${n?` <b>${n} hidden.</b>`:''}</p>
   <div class="ps-secs">${ss.map(s=>`<label class="ps-sec${s.sub?' sub':''}${hid.has(s.id)?' off':''}"><input type="checkbox" data-pssec="${e(s.id)}"${hid.has(s.id)?'':' checked'}${canEdit?'':' disabled'}> <span>${e(s.label)}</span></label>`).join('')}</div></section>`;}
 async function psClick(ev){const T=s=>ev.target.closest(s);let x;
+  if(x=T('[data-hm]')){const p=list.find(y=>y.id===openId);if(p){const [k,v]=x.dataset.hm.split(':'),s=heatOpts(p);s[k]=k==='days'?+v:v;
+      if(k==='mode'){const m=g('psMain');if(m){m.innerHTML=heatHtml(p);heatFrame(p);}}else heatLoad(p);}return true;}
   if(T('[data-psskip]')){const p=list.find(y=>y.id===openId);if(p){heroSkip[p.id]=true;psGo('link');}return true;}
   if(x=T('[data-ps]')){psGo(x.dataset.ps);return true;}
   if(x=T('[data-pspv]')){pvMode=x.dataset.pspv;pvKey='';const p=list.find(y=>y.id===openId);if(p)psPreview(p);return true;}
@@ -3219,10 +3275,10 @@ async function submit(ev){ev.preventDefault();const f=ev.target,v=n=>(f.elements
 window.addEventListener('resize',()=>{const p=mode==='detail'&&!classic&&list.find(x=>x.id===openId);if(p)psPreview(p);});
 let pre=null;window.pgPrefill=x=>{pre=x;mode='new';ups=[];};
 window.pgShow=async()=>{await load();render();startTimer();};
-window.psSteps=()=>{const p=mode==='detail'&&!classic&&list.find(x=>x.id===openId);if(!p)return null;const cur=psStep(p),t=p.test||{};return{id:p.id,build:PS_BUILD.map(b=>({k:b[0],l:b[1],done:psDone(p,b[0]),on:cur===b[0]})),grow:[{k:'test',l:'Split test',on:cur==='test',live:t.state==='running',ready:t.state==='ready'},{k:'results',l:'Results',on:cur==='results'}]};};window.psGoExt=k=>psGo(k);window.pgList=()=>list;window.pgOpen=async id=>{if(!list.length)await load();openId=id;mode='detail';g('pgDetail').dataset.sig='';render();refreshOpen().then(render);window.scrollTo(0,0);if(window.navPagesSync)window.navPagesSync();};window.pgCurrent=()=>mode==='detail'?openId:null;
+window.psSteps=()=>{const p=mode==='detail'&&!classic&&list.find(x=>x.id===openId);if(!p)return null;const cur=psStep(p),t=p.test||{};return{id:p.id,build:PS_BUILD.map(b=>({k:b[0],l:b[1],done:psDone(p,b[0]),on:cur===b[0]})),grow:[{k:'test',l:'Split test',on:cur==='test',live:t.state==='running',ready:t.state==='ready'},{k:'results',l:'Results',on:cur==='results'},{k:'heat',l:'Heatmap',on:cur==='heat'}]};};window.psGoExt=k=>psGo(k);window.pgList=()=>list;window.pgOpen=async id=>{if(!list.length)await load();openId=id;mode='detail';g('pgDetail').dataset.sig='';render();refreshOpen().then(render);window.scrollTo(0,0);if(window.navPagesSync)window.navPagesSync();};window.pgCurrent=()=>mode==='detail'?openId:null;
 window.pgInit=()=>{canWork=['owner','admin','buyer'].includes(me().role)||!window.NUTRA_HOSTED;isAdm=['owner','admin'].includes(me().role)||!window.NUTRA_HOSTED;canEdit=canWork;if(window.NUTRA_HOSTED)setTimeout(()=>{if(!list.length)load();},400);
   g('pagesView').addEventListener('click',ev=>{const ncp=ev.target.closest('[data-notecopy]');if(ncp){const p=list.find(x=>x.id===openId);if(p){const txt=noteAsk(p);
-      try{navigator.clipboard.writeText(txt).then(()=>{ncp.textContent='Copied ✓ paste it into Telegram';setTimeout(()=>{ncp.textContent='Copy questions for affiliate manager';},2500);},()=>toast('Could not copy'));}catch(err){toast('Could not copy');}}return;}const nfg=ev.target.closest('[data-nfgo]');if(nfg){nfShow(+nfg.dataset.nfgo);return;}if(ev.target.closest('[data-ps],[data-pspv],[data-psclassic],[data-psstudio],[data-psaudp],[data-psaud],[data-pstw],[data-pstp],[data-psstage],[data-psmake],[data-psoffer],[data-psnet],[data-pspixel],[data-pbtick],[data-pssec],[data-psskip]')){psClick(ev);return;}const db_=ev.target.closest('[data-dom]');if(db_){dom(db_);return;}const bl=ev.target.closest('[data-buylink]');if(bl){(async()=>{const p=list.find(x=>x.id===openId);bl.disabled=true;try{const j=await api('/api/pages/'+p.id+'/buy_link',{url:(g('buyLink')||{}).value||''});Object.assign(p,j.page);toast('Done: '+j.changed+' buy link(s) now go to your tracking link');g('pgDetail').dataset.sig='';render();}catch(err){toast(err.message);bl.disabled=false;}})();return;}const di=ev.target.closest('[data-domidea]');if(di){domIdea();return;}const du=ev.target.closest('[data-domuse]');if(du){const i=g('domInput');if(i){i.value=du.dataset.domuse;i.focus();i.scrollIntoView({block:'center'});}toast('Press Save after you have bought the domain');return;}const hl=ev.target.closest('[data-herolike]');if(hl){heroBriefDraft=(g('heroBrief')||{}).value??null;heroLike=hl.dataset.herolike;g('pgDetail').dataset.sig='';render();if(heroLike){const b=g('heroBrief');b&&b.scrollIntoView({block:'center'});toast('Style picked: add your idea (optional), then Make 5 or 10');}return;}const hb=ev.target.closest('[data-hero]');if(hb){hero(hb);return;}const abb=ev.target.closest('[data-ab]');if(abb){ab(abb);return;}const au=ev.target.closest('[data-aud]');if(au){setAud(+au.dataset.aud);return;}
+      try{navigator.clipboard.writeText(txt).then(()=>{ncp.textContent='Copied ✓ paste it into Telegram';setTimeout(()=>{ncp.textContent='Copy questions for affiliate manager';},2500);},()=>toast('Could not copy'));}catch(err){toast('Could not copy');}}return;}const nfg=ev.target.closest('[data-nfgo]');if(nfg){nfShow(+nfg.dataset.nfgo);return;}if(ev.target.closest('[data-ps],[data-pspv],[data-psclassic],[data-psstudio],[data-psaudp],[data-psaud],[data-pstw],[data-pstp],[data-psstage],[data-psmake],[data-psoffer],[data-psnet],[data-pspixel],[data-pbtick],[data-pssec],[data-psskip],[data-hm]')){psClick(ev);return;}const db_=ev.target.closest('[data-dom]');if(db_){dom(db_);return;}const bl=ev.target.closest('[data-buylink]');if(bl){(async()=>{const p=list.find(x=>x.id===openId);bl.disabled=true;try{const j=await api('/api/pages/'+p.id+'/buy_link',{url:(g('buyLink')||{}).value||''});Object.assign(p,j.page);toast('Done: '+j.changed+' buy link(s) now go to your tracking link');g('pgDetail').dataset.sig='';render();}catch(err){toast(err.message);bl.disabled=false;}})();return;}const di=ev.target.closest('[data-domidea]');if(di){domIdea();return;}const du=ev.target.closest('[data-domuse]');if(du){const i=g('domInput');if(i){i.value=du.dataset.domuse;i.focus();i.scrollIntoView({block:'center'});}toast('Press Save after you have bought the domain');return;}const hl=ev.target.closest('[data-herolike]');if(hl){heroBriefDraft=(g('heroBrief')||{}).value??null;heroLike=hl.dataset.herolike;g('pgDetail').dataset.sig='';render();if(heroLike){const b=g('heroBrief');b&&b.scrollIntoView({block:'center'});toast('Style picked: add your idea (optional), then Make 5 or 10');}return;}const hb=ev.target.closest('[data-hero]');if(hb){hero(hb);return;}const abb=ev.target.closest('[data-ab]');if(abb){ab(abb);return;}const au=ev.target.closest('[data-aud]');if(au){setAud(+au.dataset.aud);return;}
     const c=ev.target.closest('[data-pg]'),b=ev.target.closest('[data-pgback]'),a=ev.target.closest('[data-pgact]'),vw=ev.target.closest('[data-view]'),un=ev.target.closest('[data-unpg]'),cp=ev.target.closest('[data-copy]');
     if(c){openId=c.dataset.pg;mode='detail';g('pgDetail').dataset.sig='';render();refreshOpen().then(render);window.scrollTo(0,0);}
     else if(b){mode='list';load().then(render);}else if(a)act(a.dataset.pgact);else if(vw){view=vw.dataset.view;g('pgDetail').dataset.sig='';render();}

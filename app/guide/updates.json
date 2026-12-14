@@ -2,6 +2,15 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-14-heatmap",
+   "date": "2026-12-14",
+   "tag": "new",
+   "t": "Heatmaps: see where visitors click and how far they scroll",
+   "d": "Open a page → Grow → Heatmap. Clicks shows hot spots on the real page; Scroll shows how many visitors reach each part (75% / 50% / 25% lines). Switch phone/desktop, A/B version and 7/30/90 days. Your own signed-in visits on the dashboard link aren't counted (on your own domain, open the page once with ?notrack=1). It starts collecting now, so give it a day of traffic.",
+   "ru_t": "Тепловые карты: куда кликают и докуда скроллят",
+   "ru_d": "Открой страницу → Grow → Heatmap. Clicks — горячие точки на самой странице; Scroll — сколько людей доходит до каждой части (линии 75% / 50% / 25%). Переключай телефон/компьютер, версию A/B и 7/30/90 дней. Свои визиты через дашборд не считаются (на своём домене открой страницу один раз с ?notrack=1). Данные собираются с сегодняшнего дня — дай странице день трафика."
+  },
+  {
    "id": "u-2026-12-14-checkouts-na",
    "date": "2026-12-14",
    "tag": "fix",

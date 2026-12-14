@@ -230,6 +230,41 @@ check('viewer hide -> 403', st, b, ok=(403,))
 st, b = call('buyer@test.local', 'POST', '/api/pages/pg_smoketest01/hidden', {'hidden': 'x'})
 check('bad hidden value -> shows all', st, b)
 
+# ---------- heatmap ----------
+heat_mod = __import__('lib.heat', fromlist=['setup']); heat_mod.setup()
+db.q("delete from heat_clicks where page_id = 'pg_smoketest01'")
+db.q("delete from heat_visits where page_id = 'pg_smoketest01'")
+db.q("update pages set published = true where id = 'pg_smoketest01'")
+st, b = call(None, 'GET', '/p/smoke-page')
+if '/api/public/heat' not in b:
+    FAIL.append('heat script missing on public page'); print('FAIL heat script missing on public page')
+st, b = call('owner@test.local', 'GET', '/p/smoke-page')
+if '/api/public/heat' in b:
+    FAIL.append('heat script on team visit'); print('FAIL heat script shown to signed-in user')
+beacon = {'page': 'pg_smoketest01', 'v': None, 'vid': 'smokevisit123', 'd': 'm', 'w': 390, 'h': 4000, 'depth': 62,
+          'clicks': [[10, 1200, 'Bundle 3'], [-40, 300, 'Link: See the offer'], ['bad', 1], [99999, 5]]}
+st, b = call(None, 'POST', '/api/public/heat', beacon)
+check('heat beacon', st, b, ok=(204,))
+st, b = call(None, 'POST', '/api/public/heat', dict(beacon, depth=80, clicks=[[0, 3900, 'Bundle 1']]))
+check('heat beacon again (same visit)', st, b, ok=(204,))
+st, b = call(None, 'POST', '/api/public/heat', {'page': 'pg_nope', 'vid': 'x'})
+check('heat beacon unknown page', st, b, ok=(204,))
+st, b = call(None, 'POST', '/api/public/heat', b'garbage' if False else {'page': 'pg_smoketest01', 'vid': '!!', 'depth': 'x'})
+check('heat beacon bad data', st, b, ok=(204,))
+for who in ('viewer@test.local', 'buyer@test.local', 'owner@test.local'):
+    st, b = call(who, 'POST', '/api/pages/pg_smoketest01/heat', {'device': 'm', 'v': 'all', 'days': 30})
+    check(f'heat data as {who.split("@")[0]}', st, b)
+hd = json.loads(b).get('heat', {})
+if hd.get('visits') != 1 or hd.get('clicks_total') != 3 or (hd.get('reach') or [0])[16] != 100.0:
+    FAIL.append(f'heat data wrong: {hd.get("visits")}, {hd.get("clicks_total")}, {hd.get("reach")}'); print('FAIL heat data wrong', hd)
+for q in ({'device': 'd', 'v': 'B', 'days': 7}, {'device': 'm', 'v': 'A', 'days': 'abc'}, {}):
+    st, b = call('viewer@test.local', 'POST', '/api/pages/pg_smoketest01/heat', q)
+    check(f'heat data {q or "defaults"}', st, b)
+st, b = call(None, 'POST', '/api/pages/pg_smoketest01/heat')
+check('heat data signed out -> 401', st, b, ok=(401,))
+db.q("delete from heat_clicks where page_id = 'pg_smoketest01'")
+db.q("delete from heat_visits where page_id = 'pg_smoketest01'")
+
 # ---------- Test Plan ----------
 from lib import plan  # noqa: E402
 plan.setup()
