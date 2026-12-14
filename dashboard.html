@@ -846,7 +846,7 @@ body.noscroll{overflow:hidden;}
 .ps-ph{position:relative;border:0;padding:0;border-radius:12px;overflow:hidden;background:var(--surface2);cursor:pointer;outline:3px solid transparent;outline-offset:2px;text-align:left;font:inherit}
 .ps-ph img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}.ps-ph span{display:block;padding:6px 8px;font-size:12px;color:var(--fg2)}
 .ps-ph.sel{outline-color:var(--accent)}.ps-ph.sel::after{content:"B";position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center}
-.ps-verdict{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;background:var(--accent-lt)}.ps-verdict.win{background:var(--green-lt)}
+.ps-verdict{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;background:var(--accent-lt)}.ps-allset{background:var(--green-lt)}.ps-allset>div{min-width:0;flex:1}.ps-allset .dom-copy{margin:6px 0}.ps-allset code{overflow-wrap:anywhere}.ps-big.ps-ok{color:var(--green)!important}.ps-quiet button{font-size:12.5px;padding:6px 10px}.ps-verdict.win{background:var(--green-lt)}
 .ps-verdict b{display:block}.ps-verdict span{font-size:13px;color:var(--fg2)}.ps-big{font-size:28px!important;font-weight:800;color:var(--accent)!important;font-variant-numeric:tabular-nums}.ps-verdict.win .ps-big{color:var(--green)!important}
 .ps-meter{height:12px;border-radius:9px;background:var(--track);overflow:hidden;display:flex}.ps-meter i{display:block;height:100%;transition:width .5s}
 .ps-mlab{display:flex;justify-content:space-between;font-size:12px;color:var(--fg3);margin-top:-6px}
@@ -2769,6 +2769,7 @@ function left(p){if(p.status!=='building')return null;const ph=p.phases||[],i=Ma
   const total=ph.reduce((s,x)=>s+x.minutes,0),after=ph.slice(i+1).reduce((s,x)=>s+x.minutes,0);
   const el=(Date.now()-new Date(p.started_at||Date.now()))/60000;return Math.max(1,Math.round(Math.max(after+0.5,total-el)));}
 function chip(p){const w=(p.notes||[]).filter(n=>noteCat(n)==='fix').length;
+  if(p.published&&p.status!=='building'&&p.status!=='failed'){const fx=w?` <span class="nt-tag nt-you">${w} TO FIX</span>`:'';return(p.test&&p.test.state==='running'?'<span class="nt-tag nt-done">LIVE · A/B TEST</span>':'<span class="nt-tag nt-done">LIVE</span>')+fx;}
   if(p.status!=='building'&&p.status!=='failed'&&w)return`<span class="nt-tag nt-you">READY · ${w} TO FIX</span>`;
   if(p.status==='building'&&p.has_content&&p.phase==='checking')return'<span class="nt-tag nt-claude">FINAL CHECK</span>';
   if(p.status==='building'){const m=left(p);return`<span class="nt-tag nt-claude">BUILDING · ~${m} MIN LEFT</span>`;}
@@ -3092,17 +3093,21 @@ results:p=>{const t=p.test||{};
     return`<section class="card ps-card">${psHead('results','No test running',t.state==='ready'?'Version B is ready. Start it in Split test.':'Start a split test to see A vs B here.')}<div class="nt-row"><button type="button" class="nt-primary" data-ps="test">${t.state==='ready'?'Go to Split test →':'Start a split test →'}</button></div>
     ${past.length?`<div class="ps-past"><b>Past tests</b>${past.map(d=>`<div><b>${e(d.focus_label||d.focus)}</b>: ${e(d.winner)} won${d.how==='auto'?' (auto)':''} · ${new Date(d.ended_at).toLocaleDateString([], {month:'short',day:'numeric'})}</div>`).join('')}</div>`:''}</section>`;}
   const r=t.results||{},A=r.A||{},B=r.B||{},pb=r.prob_b==null?null:r.prob_b,lead=r.leader;
+  const adUrl=(p.domain?'https://'+p.domain+'/':location.origin+'/p/'+p.slug)+'?utm_content={{ad.id}}';
   const net_=(p.input||{}).network||'',noCo=net_!=='clickbank'&&!A.checkouts&&!B.checkouts;
   const card=(n,x,win)=>`<div class="ps-ab${win?' win':''}"><div class="ps-abh">${n}${win?'<em class="ps-lead-tag">Leading</em>':''}</div><div class="ps-abg">
     <div><small>Visitors</small><b>${Number(x.views||0).toLocaleString()}</b></div><div><small>Buy clicks</small><b>${x.clicks||0}</b> <small class="ps-in">${pct(x.click_rate)}</small></div>
-    <div><small>Checkouts</small>${noCo?`<b class="ps-na">—</b> <small class="ps-in">${e((typeof netChoices==='function'&&netChoices()[net_])||NET_NAME[net_]||net_||'This network')} doesn't report them · see Buy clicks</small>`:`<b>${x.checkouts||0}</b>`}</div><div><small>Sales</small><b>${x.sales||0}</b></div><div><small>Revenue / visitor</small><b>$${(x.rpv||0).toFixed(2)}</b></div></div></div>`;
+    <div><small>Checkouts</small>${noCo?`<b class="ps-na">—</b> <small class="ps-in" title="${e((typeof netChoices==='function'&&netChoices()[net_])||NET_NAME[net_]||net_||'This network')} doesn't report checkouts. Buy clicks show the same thing.">not reported</small>`:`<b>${x.checkouts||0}</b>`}</div><div><small>Sales</small><b>${x.sales||0}</b></div><div><small>Revenue / visitor</small><b>$${(x.rpv||0).toFixed(2)}</b></div></div></div>`;
   return`<section class="card ps-card">${psHead('results',pb==null?'Collecting visitors…':lead+' is ahead',`Testing: <b>${e(t.focus_label||'')}</b> · ${r.days!=null?r.days+' days':'just started'} · auto-pick ${t.auto?'on':'off'}`)}
-    <div class="ps-verdict${r.decided?' win':''}">${pb==null?'<span class="ps-big">—</span>':`<span class="ps-big">${Math.round((r.sure||.5)*100)}%</span>`}<div><b>${pb==null?'Needs 50 visitors per version for a first read':'sure '+lead+' is better'}</b><span>${e(r.verdict||'')}</span></div></div>
+    ${pb==null?`<div class="ps-verdict ps-allset"><span class="ps-big ps-ok">✓</span><div><b>${p.published?'All set. Your part: run your ads to this link.':'Almost: press Publish (Go live step), then run your ads to this link.'}</b>
+      <div class="dom-copy"><code>${e(adUrl)}</code><button type="button" class="nt-second" data-copy="${e(adUrl)}">Copy</button></div>
+      <span>${t.auto?'We pick the winner for you.':'Then pick the winner here.'} First results after 50 visitors on each version (now ${Math.min(50,A.views||0,B.views||0)} of 50).</span></div></div>`
+    :`<div class="ps-verdict${r.decided?' win':''}"><span class="ps-big">${Math.round((r.sure||.5)*100)}%</span><div><b>sure ${lead} is better</b><span>${e(r.verdict||'')}</span></div></div>`}
     ${pb==null?'':`<div class="ps-meter" aria-label="Chance B is better: ${Math.round(pb*100)}%"><i style="width:${(1-pb)*100}%;background:var(--fg3)"></i><i style="width:${pb*100}%;background:var(--green)"></i></div><div class="ps-mlab"><span>A</span><span>B</span></div>`}
     <div class="ps-abs">${card('A · original',A,lead==='A'&&pb!=null)}${card('B · new',B,lead==='B'&&pb!=null)}</div>
     ${diffHtml(t,true)}
     <div class="nt-row"><a class="nt-second ab-a" href="/p/${e(p.slug)}?v=A" target="_blank" rel="noopener">See A ↗</a><a class="nt-second ab-a" href="/p/${e(p.slug)}?v=B" target="_blank" rel="noopener">See B ↗</a></div>
-    ${canEdit?`<div class="ps-foot"><button type="button" class="nt-second" data-ab="pick" data-w="A">Keep A, end test</button><label class="ab-auto" style="margin:0"><input type="checkbox" id="abAutoRun"${t.auto?' checked':''}> Auto-pick</label><span style="flex:1"></span><button type="button" class="nt-primary" data-ab="pick" data-w="B">Pick B for everyone</button></div>`:''}</section>`;}};
+    ${canEdit?`<div class="ps-foot${r.decided?'':' ps-quiet'}"><label class="ab-auto" style="margin:0"><input type="checkbox" id="abAutoRun"${t.auto?' checked':''}> Auto-pick</label><span style="flex:1"></span>${r.decided?'':`<span class="nt-hint">${t.auto?'No need to press these.':'Only when you want to stop early:'}</span>`}<button type="button" class="${r.decided&&lead==='A'?'nt-primary':'nt-second'}" data-ab="pick" data-w="A">Keep A, end test</button><button type="button" class="${r.decided&&lead==='B'?'nt-primary':'nt-second'}" data-ab="pick" data-w="B">Pick B for everyone</button></div>`:''}</section>`;}};
 let pvMode='desktop',pvKey='';
 // ── Heatmap (Grow → Heatmap): clicks + scroll reach per device and A/B version ──
 const heatSt={};

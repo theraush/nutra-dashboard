@@ -2,6 +2,30 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-14-results-clear",
+   "date": "2026-12-14",
+   "tag": "better",
+   "t": "Split test Results: clearer next step",
+   "d": "While a test collects visitors, Results now says \"All set. Your part: run your ads to this link\" with the link to copy, and how many visitors each version has so far. The Keep A / Pick B buttons stay small until there's a real winner.",
+   "ru_t": "Результаты сплит-теста: понятно, что делать дальше",
+   "ru_d": "Пока тест набирает посетителей, в Results написано «Всё готово. Ваша часть: запускайте рекламу на эту ссылку» — со ссылкой для копирования и счётчиком посетителей. Кнопки Keep A / Pick B маленькие, пока нет настоящего победителя.",
+   "go": {
+    "tab": "pages"
+   }
+  },
+  {
+   "id": "u-2026-12-14-live-badge",
+   "date": "2026-12-14",
+   "tag": "fix",
+   "t": "Live pages now always show LIVE",
+   "d": "A published page with open warnings showed \"READY · 2 TO FIX\", which looked like it wasn't live. Now it shows LIVE (or LIVE · A/B TEST), with the warnings count next to it.",
+   "ru_t": "Опубликованные страницы теперь всегда помечены LIVE",
+   "ru_d": "Опубликованная страница с открытыми предупреждениями показывала «READY · 2 TO FIX», будто она не в эфире. Теперь видно LIVE (или LIVE · A/B TEST), а число предупреждений — рядом.",
+   "go": {
+    "tab": "pages"
+   }
+  },
+  {
    "id": "u-2026-12-14-domain-watch",
    "date": "2026-12-14",
    "tag": "new",
