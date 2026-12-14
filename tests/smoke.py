@@ -3,7 +3,7 @@
 Run:  DATABASE_URL=postgresql://... python3 tests/smoke.py      (CI runs it on every push: .github/workflows/smoke.yml)
 It creates its own tables/rows in that database, so point it at a throwaway database, never production.
 Outside calls (Meta, Claude, OpenAI, Gethookd, RDAP) are replaced with stubs."""
-import io, json, os, sys
+import time, io, json, os, sys
 
 os.environ.setdefault('OWNER_EMAIL', 'owner@test.local')
 assert 'neon' not in os.environ.get('DATABASE_URL', ''), 'Use a throwaway database, not production'
@@ -160,6 +160,49 @@ if any(x[1] == '/v5/certs' for x in VC):
     FAIL.append('cert started before nameservers moved'); print('FAIL cert started before nameservers moved', VC)
 NS_VERCEL[0] = True
 db.q("delete from kv where path like '_system/vercel_fix/%%'")
+# domain watch (hourly): daily Vercel key check + alert after 1 hour stuck
+from lib import domwatch  # noqa: E402
+db.q("delete from kv where path = '_system/domain_watch'")
+_t0 = time.time()
+m1, w1 = domwatch.run(_t0)
+if m1 or w1:
+    FAIL.append(f'domwatch alerted too early: {m1} {w1}'); print('FAIL domwatch alerted too early', m1, w1)
+m2, w2 = domwatch.run(_t0 + 3700)
+if not any('brain.smoke-domain.com' in x for x in m2) or not any(x.get('page') == 'pg_smoketest01' for x in w2):
+    FAIL.append(f'domwatch no stuck alert: {m2} {w2}'); print('FAIL domwatch no stuck alert', m2, w2)
+m3, _ = domwatch.run(_t0 + 7400)
+if any('brain.smoke-domain.com' in x for x in m3):
+    FAIL.append('domwatch alerted twice'); print('FAIL domwatch alerted twice', m3)
+st, b = call('owner@test.local', 'GET', '/api/pages')
+check('pages list with domain alerts', st, b)
+if 'domain_alerts' not in b or 'brain.smoke-domain.com does not open' not in b:
+    FAIL.append('domain_alerts missing in /api/pages'); print('FAIL domain_alerts missing', b[-400:])
+_fv = vercel.call
+def _bad_key(method, path, body=None):
+    if path.startswith('/v9/projects/'):
+        raise vercel.VercelError(401, 'forbidden', 'Not authorized')
+    return _fv(method, path, body)
+vercel.call = _bad_key
+st_ = db.kv_data('_system/domain_watch'); st_['key'] = {}; db.kv_set('_system/domain_watch', st_)
+m4, w4 = domwatch.run(_t0 + 7500)
+if not any('Vercel key' in x for x in m4) or not any(x.get('kind') == 'key' for x in w4):
+    FAIL.append(f'domwatch key check: {m4} {w4}'); print('FAIL domwatch key check', m4, w4)
+vercel.call = _fv
+pages.check_domain = lambda row: {'ok': True, 'connected': True, 'why': ''}
+m5, w5 = domwatch.run(_t0 + 7600)
+if not any('opens now' in x for x in m5) or any(x.get('kind') == 'domain' for x in w5):
+    FAIL.append(f'domwatch fixed msg: {m5} {w5}'); print('FAIL domwatch fixed msg', m5, w5)
+db.q("delete from kv where path = '_system/domain_watch' or path like '_system/vercel_fix/%%'")
+from lib import sync  # noqa: E402
+_real_run = sync._run
+def _boom(*a, **k):
+    raise RuntimeError('meta down (smoke)')
+sync._run = _boom
+_r = sync.run(force=True)
+sync._run = _real_run
+if not isinstance(_r, dict) or 'meta down' not in str(_r.get('error')) or not db.kv_data('_system/domain_watch'):
+    FAIL.append(f'sync.run + domain watch: {_r}'); print('FAIL sync.run + domain watch', _r)
+db.q("delete from kv where path = '_system/domain_watch' or path like '_system/vercel_fix/%%'")
 pages.check_domain = _real_check
 st, b = call('viewer@test.local', 'POST', '/api/pages/pg_smoketest01/domain_connect', {})
 check('viewer domain_connect -> 403', st, b, ok=(403,))

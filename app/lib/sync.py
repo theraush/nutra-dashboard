@@ -49,11 +49,22 @@ def run(force=False):
     if not lock['ok']:
         return {'ok': False, 'error': 'another sync is running'}
     try:
-        return _run(now, errors, done)
-    except Exception as ex:
-        errors.append(f'{type(ex).__name__}: {ex}')
-        _status(now, errors, False, 0, '')
-        return {'ok': False, 'error': str(ex), 'trace': traceback.format_exc()[-1500:]}
+        try:
+            res = _run(now, errors, done)
+        except Exception as ex:
+            errors.append(f'{type(ex).__name__}: {ex}')
+            _status(now, errors, False, 0, '')
+            res = {'ok': False, 'error': str(ex), 'trace': traceback.format_exc()[-1500:]}
+        try:  # custom domains, after Meta so it can never delay pauses: daily Vercel key check + alert when a domain is stuck 1 hour
+            from . import domwatch
+            dmsgs, _ = domwatch.run()
+            if dmsgs:
+                res.setdefault('errors', []).extend(notify.send('\n\n'.join(dmsgs), subject='NUTRA: ' + dmsgs[0][:80]))
+                if isinstance(res.get('done'), list):
+                    res['done'].append('domain alerts')
+        except Exception as ex:
+            res.setdefault('errors', []).append(f'Domain watch: {ex}')
+        return res
     finally:
         db.q('select pg_advisory_unlock(424242)')
 

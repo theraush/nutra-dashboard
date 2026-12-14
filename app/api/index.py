@@ -5,7 +5,7 @@ from http.cookies import SimpleCookie
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from lib import activity
-from lib import db, auth, postback, sync, pages, images, advertorial, agent, infoad, history, abtest, heroes, notify, domainideas, clickbank, accounts, scout, vercel, plan, heat  # noqa: E402
+from lib import db, auth, postback, sync, pages, images, advertorial, agent, infoad, history, abtest, heroes, notify, domainideas, clickbank, accounts, scout, vercel, plan, heat, domwatch  # noqa: E402
 
 STATIC = os.path.join(ROOT, 'static')
 PATH_RE = re.compile(r'^[A-Za-z0-9_\-.~:@+]{1,200}/[A-Za-z0-9_\-.~:@+]{1,200}$')
@@ -21,6 +21,13 @@ def read_static(name):
 class Resp:
     def __init__(self, status=200, body=b'', ctype='text/html; charset=utf-8', headers=None):
         self.status, self.body, self.headers = status, body if isinstance(body, bytes) else body.encode(), [('Content-Type', ctype)] + (headers or [])
+
+
+def _dom_alerts():
+    try:
+        return domwatch.warnings()
+    except Exception:
+        return []
 
 
 def jresp(obj, status=200, headers=None):
@@ -126,7 +133,8 @@ def api_pages(env, path, method, p, user):
                       'networks': {r['path'].split('/', 1)[1]: (r['data'] or {}).get('name') or r['path'].split('/', 1)[1] for r in db.kv_list('networks') if isinstance(r.get('data'), dict)},
                       'postback_networks': [r['network'] for r in db.q("select distinct network from events where network is not null and received_at > now() - interval '120 days'")],
                       'ready': {'claude': agent.configured(), 'vercel': vercel.configured(), 'images': images.configured(), 'higgsfield': images.hf_configured(),
-                                'image_models': (db.kv_data('_system/image_models') or {}).get('ids', [])[:3]}})
+                                'image_models': (db.kv_data('_system/image_models') or {}).get('ids', [])[:3]},
+                      'domain_alerts': _dom_alerts()})
     if method != 'POST' or not same_origin(env):
         return jresp({'ok': False}, 405)
     editor = auth.can_work(user)

@@ -2,6 +2,18 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-14-domain-watch",
+   "date": "2026-12-14",
+   "tag": "new",
+   "t": "Domain alarm: we hear about a broken domain before you do",
+   "d": "Every hour the dashboard checks every page's own domain and keeps fixing the certificate. If a domain still doesn't open after 1 hour, a red box shows on Pages (and Overview) with the reason, and Vlad gets an alert. Once a day it also checks that the Vercel key still works.",
+   "ru_t": "Сигнал по доменам: узнаём о сломанном домене раньше вас",
+   "ru_d": "Каждый час дашборд проверяет домены всех страниц и сам доделывает сертификат. Если домен не открывается больше часа — на Pages (и Overview) появится красный блок с причиной, а Влад получит уведомление. Раз в день проверяется, что ключ Vercel работает.",
+   "go": {
+    "tab": "pages"
+   }
+  },
+  {
    "id": "u-2026-12-14-domain-ssl",
    "date": "2026-12-14",
    "tag": "fix",

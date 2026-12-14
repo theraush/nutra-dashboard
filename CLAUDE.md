@@ -56,6 +56,9 @@ https://nutra-dashboard-taupe.vercel.app). Pushing to `main` deploys automatical
     (`PATCH /v3/domains {zone:true}`) and, from Check connection once DNS is OK, makes the SSL cert like Vercel's "Pre-generate" button (`vercel.cert_step`, state in kv `_system/vercel_fix/<root>`):
     once nameservers are `*.vercel-dns.com`: `PATCH /v5/certs {op:startOrder}` → add the 2 TXT `_acme-challenge` records
     (`POST /v2/domains/<root>/records`) → 20s+ later `PATCH /v5/certs {op:finalizeOrder}`. Failed tries wait 15 min (Let's Encrypt limits).
+    `lib/domwatch.py` (run first in every hourly sync): daily read-only Vercel key check; checks every page domain in parallel, keeps
+    cert_step moving, alerts once (notify) when a domain is stuck 1 hour / opens again; state kv `_system/domain_watch`; red box on
+    Pages/Overview from `/api/pages` → `domain_alerts`.
     (`POST /v8/certs` alone does NOT work for new domains: "DNS zone not enabled… Cannot solve dns-01".) It only ADDS; never delete there. Vlad points Namecheap nameservers
     to Vercel and adds `example.com` + `*.example.com` in Vercel Domains (steps shown in the page's "Your own domain" box).
   - **Page Studio** (Pages tab detail): one step per screen — Product, Audience, Write, Hero photo, Buy link, Domain, Go live, then

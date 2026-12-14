@@ -1134,7 +1134,7 @@ body.noscroll{overflow:hidden;}
 .ps-sec.sub{padding-left:28px;font-size:13px;color:var(--fg2)}
 .ps-sec.off span{color:var(--fg3);text-decoration:line-through}
 .ps-sec input{width:16px;height:16px;flex:none}
-.pg-nudge{display:flex;align-items:center;gap:14px;padding:16px 18px;margin-bottom:18px;flex-wrap:wrap}
+.pg-nudge{display:flex;align-items:center;gap:14px;padding:16px 18px;margin-bottom:18px;flex-wrap:wrap}.pg-domwarn .pn-ic{color:var(--red)}.pg-domwarn .pn-t span{display:block}.pg-domwarn .pn-t span{overflow-wrap:anywhere}.pg-domwarn .nt-second{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pn-ic{width:40px;height:40px;border-radius:10px;background:var(--amber-lt);color:var(--amber);display:grid;place-items:center;flex:none}
 .pn-t{flex:1;min-width:180px;display:flex;flex-direction:column;gap:2px}.pn-t b{font-size:15px}.pn-t span{color:var(--fg2);font-size:13px}
 .pn-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pn-acts .nt-second{min-height:36px;padding:0 14px;font-size:13px}
@@ -2759,7 +2759,7 @@ if(location.hash==='#history')setTimeout(()=>{if(typeof switchTab==='function')s
 // ── Pages: Claude builds advertorials through the API; this tab starts builds, shows the countdown and the result ──
 (function(){
 const g=id=>document.getElementById(id),e=s=>esc(s==null?'':s);
-let postbackNets=[],pbTick={},list=[],ready={claude:true,images:true},openId=null,mode='list',timer=null,ups=[],view='desktop',canEdit=false,canWork=false,isAdm=false,team=[];
+let domAlerts=[],postbackNets=[],pbTick={},list=[],ready={claude:true,images:true},openId=null,mode='list',timer=null,ups=[],view='desktop',canEdit=false,canWork=false,isAdm=false,team=[];
 const pageOwn=p=>canWork&&(isAdm||(p.assigned_to||'').toLowerCase()===(me().email||'').toLowerCase());
 const ownerName=p=>{const em=(p.assigned_to||'').toLowerCase();const t=team.find(x=>x.email===em);return t?t.name:(em||'an admin');};
 const me=()=>window.NUTRA_ME||{};
@@ -2780,9 +2780,13 @@ function nudge(){const xs=list.filter(p=>needsPhoto(p)&&myPage(p)),n=xs.length;c
   const html=n?`<div class="card pg-nudge"><div class="pn-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.6"/></svg></div>
     <div class="pn-t"><b>${who} a top photo</b><span>${n===1?'It':'They'} can't go live without one.</span></div>
     <div class="pn-acts">${xs.slice(0,4).map(p=>`<button type="button" class="nt-second" data-nudge="${e(p.id)}">${e((p.name||(p.input||{}).name||'Page').replace(/\s*\(.*$/,'').slice(0,40))} →</button>`).join('')}${n>4?`<span class="nt-hint">+${n-4} more</span>`:''}</div></div>`:'';
-  ['pgNudge','ovNudge'].forEach(id=>{const b=g(id);if(b)b.innerHTML=html;});}
+  const da=domAlerts.filter(a=>a.kind==='key'?isAdm:(()=>{const p=list.find(x=>x.id===a.page);return p&&myPage(p);})());
+  const dhtml=da.length?`<div class="card pg-nudge pg-domwarn"><div class="pn-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div>
+    <div class="pn-t"><b>${da.length===1?'A domain is not opening':da.length+' domains are not opening'}</b>${da.map(a=>`<span>${e(a.text)}</span>`).join('')}</div>
+    <div class="pn-acts">${da.filter(a=>a.page).slice(0,4).map(a=>`<button type="button" class="nt-second" data-domgo="${e(a.page)}">${e(a.domain||'Open')} →</button>`).join('')}</div></div>`:'';
+  ['pgNudge','ovNudge'].forEach(id=>{const b=g(id);if(b)b.innerHTML=html+dhtml;});}
 window.pgNudgeGo=async id=>{switchTab('pages');await window.pgOpen(id);setTimeout(()=>window.psGoExt&&window.psGoExt('photo'),50);};
-document.addEventListener('click',ev=>{const b=ev.target.closest('[data-nudge]');if(b)window.pgNudgeGo(b.dataset.nudge);});
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-nudge]');if(b)window.pgNudgeGo(b.dataset.nudge);const d=ev.target.closest('[data-domgo]');if(d){switchTab('pages');window.pgOpen(d.dataset.domgo).then(()=>setTimeout(()=>window.psGoExt&&window.psGoExt('domain'),50));}});
 function cardsHtml(){if(!list.length)return`<div class="pg-empty">No pages yet. Press <b>Build a new page</b> and paste a product link.</div>`;
   return list.map(p=>`<button type="button" class="pg-card" data-pg="${e(p.id)}"><div class="pg-badges">${chip(p)}${netBadge(p)}${needsPhoto(p)?'<span class="nt-tag nt-you">NO PHOTO</span>':''}</div><h3>${e(p.name||p.input.name||p.input.url)}</h3>
   <p class="nt-sub">${p.status==='building'?e(((p.phases||[]).find(x=>x.id===p.phase)||{}).label||'Starting'):p.status==='failed'?e(p.error||'Stopped'):'/p/'+e(p.slug)}</p>
@@ -3233,7 +3237,7 @@ function render(){canEdit=canWork;if(mode==='list'){g('pgList').hidden=false;g('
   const box=g('heroBox');
   if(hadFrame&&box&&g('pgDetail').dataset.sig===sig){if(box.dataset.sig!==hsig){const f=document.activeElement&&document.activeElement.id==='heroBrief';box.innerHTML=heroInner(p);box.dataset.sig=hsig;if(f&&g('heroBrief'))g('heroBrief').focus();}return;}
   g('pgDetail').dataset.sig=sig;g('pgDetail').innerHTML=detailHtml(p);if(g('heroBox'))g('heroBox').dataset.sig=hsig;if(keep&&g('pgChanges'))g('pgChanges').value=keep;}
-async function load(){try{const j=await api('/api/pages');list=j.pages||[];ready=j.ready||ready;team=j.team||team;postbackNets=j.postback_networks||postbackNets;customNets=j.networks||customNets;}catch(err){g('pgSetup').hidden=false;g('pgSetup').textContent='Pages could not load: '+err.message;}try{nudge();}catch(err){}}
+async function load(){try{const j=await api('/api/pages');list=j.pages||[];ready=j.ready||ready;team=j.team||team;postbackNets=j.postback_networks||postbackNets;customNets=j.networks||customNets;domAlerts=j.domain_alerts||[];}catch(err){g('pgSetup').hidden=false;g('pgSetup').textContent='Pages could not load: '+err.message;}try{nudge();}catch(err){}}
 async function refreshOpen(){if(mode!=='detail'||!openId)return;try{const j=await api('/api/pages/'+openId+'/status',{});const i=list.findIndex(x=>x.id===openId);if(i>=0)list[i]=j.page;else list.unshift(j.page);nudge();}catch(err){}}
 async function tick(){if(typeof activeTab==='undefined'||activeTab!=='pages')return;if(mode==='detail')await refreshOpen();else if(mode==='list')await load();if(mode!=='new')render();}
 function heroBusyOpen(){const p=mode==='detail'&&list.find(x=>x.id===openId);return!!(p&&p.hero_job&&p.hero_job.state==='building');}
