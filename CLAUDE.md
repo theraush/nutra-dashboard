@@ -53,8 +53,10 @@ https://nutra-dashboard-taupe.vercel.app). Pushing to `main` deploys automatical
     its `/u/` images, tracking beacons and `/api/public/domain-check`; everything else 404s.
     `lib/vercel.py` + page act `domain_connect`: adds `root` and `*.root` to the Vercel project with `VERCEL_TOKEN`
     (optional `VERCEL_PROJECT`, `VERCEL_TEAM`), so buyers don't need a Vercel login. It also switches on the Vercel DNS zone
-    (`PATCH /v3/domains {zone:true}`) and, from Check connection once DNS is OK, asks for the SSL cert (`POST /v8/certs`, max every 10 min
-    via kv `_system/vercel_fix/<root>`). It only ADDS domains / reads status; never delete there. Vlad points Namecheap nameservers
+    (`PATCH /v3/domains {zone:true}`) and, from Check connection once DNS is OK, makes the SSL cert like Vercel's "Pre-generate" button (`vercel.cert_step`, state in kv `_system/vercel_fix/<root>`):
+    once nameservers are `*.vercel-dns.com`: `PATCH /v5/certs {op:startOrder}` → add the 2 TXT `_acme-challenge` records
+    (`POST /v2/domains/<root>/records`) → 20s+ later `PATCH /v5/certs {op:finalizeOrder}`. Failed tries wait 15 min (Let's Encrypt limits).
+    (`POST /v8/certs` alone does NOT work for new domains: "DNS zone not enabled… Cannot solve dns-01".) It only ADDS; never delete there. Vlad points Namecheap nameservers
     to Vercel and adds `example.com` + `*.example.com` in Vercel Domains (steps shown in the page's "Your own domain" box).
   - **Page Studio** (Pages tab detail): one step per screen — Product, Audience, Write, Hero photo, Buy link, Domain, Go live, then
     Grow: Split test (what → B → check & start) and Results; live preview on the right. "Classic view" link keeps the old one-page view.

@@ -2,6 +2,18 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-14-domain-ssl",
+   "date": "2026-12-14",
+   "tag": "fix",
+   "t": "New domains now get their security certificate (SSL) by themselves",
+   "d": "After Namecheap points to Vercel, Check connection now makes the SSL certificate for yourdomain.com and *.yourdomain.com on its own and re-checks after 25 seconds. No more \"site can't be reached\" and no Vercel login needed.",
+   "ru_t": "Новые домены теперь сами получают сертификат безопасности (SSL)",
+   "ru_d": "После того как Namecheap указывает на Vercel, кнопка Check connection сама выпускает SSL-сертификат для домена и *.домена и через 25 секунд проверяет снова. Больше не нужно ничего делать в Vercel.",
+   "go": {
+    "tab": "pages"
+   }
+  },
+  {
    "id": "u-2026-12-14-buyer-accounts",
    "date": "2026-12-14",
    "tag": "better",

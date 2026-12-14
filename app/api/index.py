@@ -235,19 +235,32 @@ def api_pages(env, path, method, p, user):
         r = pages.check_domain(row)
         if row.get('domain') and not r.get('connected'):
             r['vercel'] = vs = vercel.status(row['domain'])
-            if vs.get('added'):  # fix it ourselves: DNS zone on, then the SSL certificate (at most every 10 min per domain)
-                k = f"_system/vercel_fix/{vs.get('root') or row['domain']}"
-                last = (db.kv_data(k) or {}).get('at', 0)
-                if time.time() - last > 600:
-                    db.kv_set(k, {'at': time.time()})
-                    vercel.enable_zone(vs.get('root') or vercel.root_of(row['domain']))
-                    if vs.get('dns_ok') and r.get('ssl'):  # only when HTTPS fails on the certificate (Let's Encrypt limits repeats)
-                        vercel.issue_cert(vs.get('root') or vercel.root_of(row['domain']))
+            if vs.get('added'):  # fix it ourselves: DNS zone + SSL certificate, step by step (see vercel.cert_step)
+                root = vs.get('root') or vercel.root_of(row['domain'])
+                k = f"_system/vercel_fix/{root}"
+                try:
+                    old_st = db.kv_data(k) or {}
+                    new_st = vercel.cert_step(root, old_st, time.time())
+                    if new_st != old_st:
+                        db.kv_set(k, new_st)
+                    vs['cert'] = new_st.get('phase') or ''
+                except Exception:
+                    vs['cert'] = ''
         return jresp(r)
     if act == 'domain_connect':
         if not row.get('domain'):
             return jresp({'ok': False, 'error': 'Save the domain first.'}, 400)
         r = vercel.connect(row['domain'])
+        if r.get('ok'):  # start the SSL certificate right away; Check connection finishes it
+            root = vercel.root_of(row['domain'])
+            k = f"_system/vercel_fix/{root}"
+            old_st = db.kv_data(k) or {}
+            try:
+                new_st = vercel.cert_step(root, old_st, time.time())
+                if new_st != old_st:
+                    db.kv_set(k, new_st)
+            except Exception:
+                pass
         return jresp(r, 200 if r.get('ok') else 400)
     if act == 'offer':
         accounts.setup()
