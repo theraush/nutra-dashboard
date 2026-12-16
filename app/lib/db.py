@@ -56,15 +56,35 @@ def _ipv4(u):
         return {}
 
 
+def _connect():
+    """Direct URL first (advisory locks need a session); if it can't be reached (e.g. it only has an IPv6 address,
+    which Vercel can't use), fall back to the other URLs Neon/Vercel set, e.g. the pooled one."""
+    urls = []
+    for k in ('DATABASE_URL_UNPOOLED', 'DATABASE_URL', 'POSTGRES_URL', 'POSTGRES_URL_NON_POOLING'):
+        v = os.environ.get(k)
+        if v and v not in urls:
+            urls.append(v)
+    if not urls:
+        url()  # raises the friendly "not set" error
+    last = None
+    for u in urls:
+        for extra in (_ipv4(u), {}):
+            if extra is None:
+                continue
+            try:
+                return psycopg.connect(u, autocommit=True, row_factory=dict_row, prepare_threshold=None, connect_timeout=8, **extra)
+            except psycopg.OperationalError as e:
+                last = e
+            if not extra:
+                break
+    raise last
+
+
 def conn():
     """One connection per warm function instance; reconnects if it dropped."""
     global _conn
     if _conn is None or _conn.closed or _conn.broken:
-        u = url()
-        try:
-            _conn = psycopg.connect(u, autocommit=True, row_factory=dict_row, prepare_threshold=None, **_ipv4(u))
-        except psycopg.OperationalError:
-            _conn = psycopg.connect(u, autocommit=True, row_factory=dict_row, prepare_threshold=None)
+        _conn = _connect()
         _conn.execute(SCHEMA)
     return _conn
 
