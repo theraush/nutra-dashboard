@@ -930,7 +930,7 @@ def route(env):
         if m_up2 and method in ('GET', 'HEAD'):
             r = db.q1('select mime, data from uploads where id = %s', (m_up2.group(1),))
             if r:
-                return Resp(200, bytes(r['data']), r['mime'], [('Cache-Control', 'public, max-age=31536000, immutable')])
+                return Resp(200, bytes(r['data']), r['mime'], [('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable')])
         if path in ('/favicon.ico', '/robots.txt'):
             return Resp(200 if path == '/robots.txt' else 404, 'User-agent: *\nAllow: /\n' if path == '/robots.txt' else '', 'text/plain')
         if path not in ('/api/public/postback', '/api/public/jvzoo-postback', '/api/public/clickbank', '/api/health'):
@@ -945,7 +945,9 @@ def route(env):
                 dg = db.diag()
             except Exception:
                 dg = None
-            return jresp({'ok': False, 'db': False, 'error': str(e)[:200], 'diag': dg}, 503)
+            msg = str(e)
+            msg = 'quota exceeded (database plan limit reached)' if 'quota' in msg.lower() else type(e).__name__
+            return jresp({'ok': False, 'db': False, 'error': msg, 'diag': dg}, 503)
 
     if path in ('/api/public/postback', '/api/public/jvzoo-postback'):
         status, out = postback.handle(p, 'jvzoo' if path.endswith('jvzoo-postback') else None)
@@ -1124,7 +1126,7 @@ def route(env):
         r = db.q1('select mime, data from uploads where id = %s', (m_up.group(1),))
         if not r:
             return Resp(404, 'Not found', 'text/plain')
-        return Resp(200, bytes(r['data']), r['mime'], [('Cache-Control', 'public, max-age=31536000, immutable')])
+        return Resp(200, bytes(r['data']), r['mime'], [('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable')])
 
     # History: archive a tested product (pauses its live campaigns, hides it) / restore it / list
     if path == '/api/history':

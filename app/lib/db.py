@@ -72,7 +72,7 @@ def _connect():
             if extra is None:
                 continue
             try:
-                return psycopg.connect(u, autocommit=True, row_factory=dict_row, prepare_threshold=None, connect_timeout=8, **extra)
+                return psycopg.connect(u, autocommit=True, row_factory=dict_row, prepare_threshold=None, connect_timeout=5, **extra)
             except psycopg.OperationalError as e:
                 last = e
             if not extra:
@@ -97,15 +97,7 @@ def diag():
             v6 = len(socket.getaddrinfo(h, 5432, socket.AF_INET6, socket.SOCK_STREAM))
         except Exception as e:
             v6 = 'err ' + type(e).__name__
-        try4 = ''
-        try:
-            ip = socket.getaddrinfo(h, 5432, socket.AF_INET, socket.SOCK_STREAM)[0][4][0]
-            c = psycopg.connect(v, hostaddr=ip, connect_timeout=8)
-            c.close()
-            try4 = 'ok'
-        except Exception as e:
-            try4 = (type(e).__name__ + ': ' + str(e).replace(h, '<host>'))[:300]
-        out.append({'var': k, 'pooler': '-pooler' in h, 'neon': h.endswith('neon.tech'), 'ipv4': v4, 'ipv6': v6, 'try_ipv4': try4})
+        out.append({'var': k, 'pooler': '-pooler' in h, 'neon': h.endswith('neon.tech'), 'ipv4': v4, 'ipv6': v6})
     return out
 
 
