@@ -941,7 +941,11 @@ def route(env):
             db.q1('select 1')
             return jresp({'ok': True, 'db': True, 'meta': bool(os.environ.get('META_TOKEN')), 'cron': bool(os.environ.get('CRON_SECRET'))})
         except Exception as e:
-            return jresp({'ok': False, 'db': False, 'error': str(e)[:200]}, 503)
+            try:
+                dg = db.diag()
+            except Exception:
+                dg = None
+            return jresp({'ok': False, 'db': False, 'error': str(e)[:200], 'diag': dg}, 503)
 
     if path in ('/api/public/postback', '/api/public/jvzoo-postback'):
         status, out = postback.handle(p, 'jvzoo' if path.endswith('jvzoo-postback') else None)

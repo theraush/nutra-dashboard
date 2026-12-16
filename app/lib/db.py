@@ -80,6 +80,27 @@ def _connect():
     raise last
 
 
+def diag():
+    """For /api/health when the database can't be reached: which URL settings exist and whether each host has IPv4.
+    No host names or passwords."""
+    out = []
+    for k in ('DATABASE_URL_UNPOOLED', 'DATABASE_URL', 'POSTGRES_URL', 'POSTGRES_URL_NON_POOLING'):
+        v = os.environ.get(k)
+        if not v:
+            continue
+        h = urlsplit(v).hostname or ''
+        try:
+            v4 = len(socket.getaddrinfo(h, 5432, socket.AF_INET, socket.SOCK_STREAM))
+        except Exception as e:
+            v4 = 'err ' + type(e).__name__
+        try:
+            v6 = len(socket.getaddrinfo(h, 5432, socket.AF_INET6, socket.SOCK_STREAM))
+        except Exception as e:
+            v6 = 'err ' + type(e).__name__
+        out.append({'var': k, 'pooler': '-pooler' in h, 'neon': h.endswith('neon.tech'), 'ipv4': v4, 'ipv6': v6})
+    return out
+
+
 def conn():
     """One connection per warm function instance; reconnects if it dropped."""
     global _conn
