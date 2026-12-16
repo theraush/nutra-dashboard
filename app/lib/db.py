@@ -1,5 +1,6 @@
 """Postgres access (Neon on Vercel, any Postgres locally). DATABASE_URL or POSTGRES_URL."""
-import os, json
+import os, json, socket
+from urllib.parse import urlsplit
 import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
@@ -41,11 +42,29 @@ def url():
     return u
 
 
+def _ipv4(u):
+    """Vercel functions can't reach IPv6 addresses ("Cannot assign requested address"). When the database host has an
+    IPv4 address, connect to that one; the host name is still sent for SSL and Neon's endpoint routing."""
+    try:
+        h = urlsplit(u).hostname
+        if not h or h.startswith('/') or h in ('localhost',):
+            return {}
+        port = urlsplit(u).port or 5432
+        ips = [a[4][0] for a in socket.getaddrinfo(h, port, socket.AF_INET, socket.SOCK_STREAM)]
+        return {'hostaddr': ips[0]} if ips else {}
+    except Exception:
+        return {}
+
+
 def conn():
     """One connection per warm function instance; reconnects if it dropped."""
     global _conn
     if _conn is None or _conn.closed or _conn.broken:
-        _conn = psycopg.connect(url(), autocommit=True, row_factory=dict_row, prepare_threshold=None)
+        u = url()
+        try:
+            _conn = psycopg.connect(u, autocommit=True, row_factory=dict_row, prepare_threshold=None, **_ipv4(u))
+        except psycopg.OperationalError:
+            _conn = psycopg.connect(u, autocommit=True, row_factory=dict_row, prepare_threshold=None)
         _conn.execute(SCHEMA)
     return _conn
 
