@@ -68,15 +68,11 @@ def _connect():
         url()  # raises the friendly "not set" error
     last = None
     for u in urls:
-        for extra in (_ipv4(u), {}):
-            if extra is None:
-                continue
-            try:
-                return psycopg.connect(u, autocommit=True, row_factory=dict_row, prepare_threshold=None, connect_timeout=5, **extra)
-            except psycopg.OperationalError as e:
-                last = e
-            if not extra:
-                break
+        extra = _ipv4(u)  # IPv4 when the host has one (Vercel can't use IPv6); else as given
+        try:
+            return psycopg.connect(u, autocommit=True, row_factory=dict_row, prepare_threshold=None, connect_timeout=5, **extra)
+        except psycopg.OperationalError as e:
+            last = e
     raise last
 
 

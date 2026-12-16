@@ -946,7 +946,11 @@ def route(env):
             except Exception:
                 dg = None
             msg = str(e)
-            msg = 'quota exceeded (database plan limit reached)' if 'quota' in msg.lower() else type(e).__name__
+            for k_ in ('DATABASE_URL_UNPOOLED', 'DATABASE_URL', 'POSTGRES_URL', 'POSTGRES_URL_NON_POOLING'):
+                h_ = urllib.parse.urlsplit(os.environ.get(k_) or '').hostname
+                if h_:
+                    msg = msg.replace(h_, '<host>')
+            msg = re.sub(r'(?i)(password|user)\S*', r'\1 …', msg)[-300:]
             return jresp({'ok': False, 'db': False, 'error': msg, 'diag': dg}, 503)
 
     if path in ('/api/public/postback', '/api/public/jvzoo-postback'):
