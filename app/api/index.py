@@ -5,7 +5,7 @@ from http.cookies import SimpleCookie
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from lib import activity
-from lib import db, auth, postback, sync, pages, images, advertorial, agent, infoad, history, abtest, heroes, notify, domainideas, clickbank, accounts, scout, vercel, plan, heat, domwatch, netapps  # noqa: E402
+from lib import db, auth, postback, sync, pages, images, advertorial, agent, infoad, history, abtest, heroes, notify, domainideas, clickbank, accounts, scout, vercel, plan, heat, domwatch, netapps, upload  # noqa: E402
 
 STATIC = os.path.join(ROOT, 'static')
 PATH_RE = re.compile(r'^[A-Za-z0-9_\-.~:@+]{1,200}/[A-Za-z0-9_\-.~:@+]{1,200}$')
@@ -59,7 +59,7 @@ def params_of(env, body):
                     out.update({k: v for k, v in j.items()})
             except ValueError:
                 pass
-        elif not ct.startswith('image/'):
+        elif not ct.startswith(('image/', 'application/zip', 'application/x-zip', 'application/octet-stream')):
             out.update({k: v for k, v in urllib.parse.parse_qsl(body.decode(errors='replace'), keep_blank_values=True)})
     out.update({k: v for k, v in urllib.parse.parse_qsl(env.get('QUERY_STRING', ''), keep_blank_values=True)})
     return out
@@ -138,6 +138,27 @@ def api_pages(env, path, method, p, user):
     if method != 'POST' or not same_origin(env):
         return jresp({'ok': False}, 405)
     editor = auth.can_work(user)
+    if path == '/api/pages/upload':  # own design (.zip, e.g. made with Claude Code): no Claude build
+        if not editor:
+            return jresp({'ok': False, 'error': 'View only: ask an admin for Media buyer access'}, 403)
+        try:
+            files, skipped = upload.read_zip(env.get('nutra.body') or b'')
+        except ValueError as e:
+            return jresp({'ok': False, 'error': str(e)}, 400)
+        url = str(p.get('url') or '').strip()
+        buy = [str(x).strip()[:600] for x in str(p.get('buy') or '').split('\n') if upload.BUY_OK.match(str(x).strip()[:600])][:12]
+        inp = {'url': url[:1000] if re.match(r'^https?://\S+$', url) else '', 'name': str(p.get('name') or '').strip()[:80],
+               'network': str(p.get('network') or '').strip()[:30], 'buy_links': buy}
+        try:
+            aud = json.loads(str(p.get('audience') or '{}'))
+        except ValueError:
+            aud = {}
+        a = pages.clean_audience(aud) if isinstance(aud, dict) else None
+        if a:
+            inp['audience'] = a
+        made = pages.create_upload(inp, user, files, upload.meta(files, skipped, user['email']))
+        activity.log(user, f"Uploaded a page design: {inp.get('name') or made.get('slug')}", 'page')
+        return jresp({'ok': True, 'page': pages.public(made)})
     if path == '/api/pages':
         if not editor:
             return jresp({'ok': False, 'error': 'View only: ask an admin for Media buyer access'}, 403)
@@ -163,7 +184,7 @@ def api_pages(env, path, method, p, user):
             scout.setup()
             db.q('update scouts set page_id = %s, updated_at = now() where id = %s', (made['id'], inp['scout_id']))
         return jresp({'ok': True, 'page': pages.public(made)})
-    m = re.fullmatch(r'/api/pages/(pg_[A-Za-z0-9]{8,20})(?:/(status|changes|publish|delete|retry|stop|reopen|redo_images|dismiss|abtest|heroes|domain|domain_check|domain_connect|domain_ideas|buy_link|audience|offer|assign|network|pixel|hidden|heat))?', path)
+    m = re.fullmatch(r'/api/pages/(pg_[A-Za-z0-9]{8,20})(?:/(status|changes|publish|delete|retry|stop|reopen|redo_images|dismiss|abtest|heroes|domain|domain_check|domain_connect|domain_ideas|buy_link|audience|offer|assign|network|pixel|hidden|heat|files))?', path)
     if not m:
         return jresp({'ok': False}, 404)
     row = pages.get(m.group(1))
@@ -195,6 +216,17 @@ def api_pages(env, path, method, p, user):
         return jresp({'ok': True, 'page': pages.public(pages.get(row['id']))})
     if act in LOGGED_PAGE_ACTS and act != 'publish':
         activity.log(user, f"{LOGGED_PAGE_ACTS[act](p)} · {pname}", 'page')
+    if row.get('kind') == 'upload' and act in ('changes', 'retry', 'redo_images', 'abtest', 'heroes', 'hidden', 'reopen', 'stop'):
+        return jresp({'ok': False, 'error': 'This page is your own uploaded design: change it and upload a new .zip in the "Your design" step.'}, 400)
+    if act == 'files':  # replace the uploaded design
+        if row.get('kind') != 'upload':
+            return jresp({'ok': False, 'error': 'Only pages made from an uploaded design take a .zip.'}, 400)
+        try:
+            files, skipped = upload.read_zip(env.get('nutra.body') or b'')
+        except ValueError as e:
+            return jresp({'ok': False, 'error': str(e)}, 400)
+        activity.log(user, f"Uploaded a new design · {pname}", 'page')
+        return jresp({'ok': True, 'page': pages.public(pages.replace_upload(row, files, upload.meta(files, skipped, user['email'])))})
     if act == 'reopen':
         pages.reopen(row)
         return jresp({'ok': True, 'page': pages.public(pages.get(row['id']))})
@@ -376,7 +408,8 @@ def api_pages(env, path, method, p, user):
         seen = bool(net) and bool(db.q1("select 1 as x from events where network = %s and received_at > now() - interval '120 days' limit 1", (net,)))
         miss = [t for ok, t in ((row.get('offer_key'), 'the Facebook ad account (Ad account step)'), (row.get('pixel_id'), 'the Facebook Pixel (Ad account step)'), (net and net != 'other', 'the affiliate network (Buy link step)'),
                                 (pub.get('buy_url'), 'your affiliate link (Buy link step)'), (seen or p.get('postback_ok'), 'the network postback (Settings → Affiliate networks)'),
-                                (row.get('kind') != 'info' or pub.get('hero_image') or 'hero' in (row.get('hidden') or []), 'a top photo (Hero photo step)')) if not ok]
+                                (row.get('kind') != 'info' or pub.get('hero_image') or 'hero' in (row.get('hidden') or []), 'a top photo (Hero photo step)'),
+                                (row.get('kind') != 'upload' or row.get('domain'), 'your own domain (Domain step): uploaded designs only run on their own domain')) if not ok]
         if miss:
             return jresp({'ok': False, 'error': 'Before going live, add ' + ', '.join(miss) + '.'}, 400)
     if act == 'publish':
@@ -387,6 +420,8 @@ def api_pages(env, path, method, p, user):
         if row['status'] == 'building' and row.get('session_id'):
             agent.stop(row['session_id'])
         db.q('delete from pages where id = %s', (row['id'],))
+        if row.get('kind') == 'upload':
+            upload.delete(row['id'])
         return jresp({'ok': True})
     return jresp({'ok': False}, 404)
 
@@ -628,6 +663,8 @@ def serve_page(slug, user, env=None, p=None, custom=False):
                         '<h1 style="font-size:22px">This page is not live yet</h1><p>The domain is connected and working. '
                         'The page shows here once it is published (NUTRA dashboard → the page → Go live → Publish).</p></body>', 'text/html; charset=utf-8')
         return Resp(404, 'Not found', 'text/plain')
+    if row.get('kind') == 'upload':
+        return serve_upload(pages.get(row['id']), '', user, custom)
     t = row.get('test') or {}
     cname = f"ab_{t.get('id')}" if t.get('id') else ''
     cookie = SimpleCookie((env or {}).get('HTTP_COOKIE', '')).get(cname) if cname else None
@@ -648,6 +685,45 @@ def serve_page(slug, user, env=None, p=None, custom=False):
     if code and not user:
         html_ = html_.replace('</body>', abtest.AB_JS.replace('__CODE__', json.dumps(code)).replace('__PAGE__', json.dumps(row['id'])) + '</body>', 1)
     return Resp(200, html_, headers=hdrs)
+
+
+SANDBOX = "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals"
+
+
+def serve_upload(row, sub, user, custom, slash=True):
+    """An uploaded design (lib/upload.py). Live only on its own domain; on the dashboard a sandboxed preview, so its
+    JavaScript can never act as the signed-in team member."""
+    if not row:
+        return Resp(404, 'Not found', 'text/plain')
+    if not custom and not slash:  # /p/<slug> -> /p/<slug>/ so the design's relative links (css/app.css) work
+        return Resp(302, b'', 'text/plain', [('Location', f"/p/{row['slug']}/")])
+    f = upload.get_file(row['id'], sub)
+    if not f:
+        return Resp(404, 'Not found', 'text/plain')
+    mime, data = f['mime'], bytes(f['data'])
+    html_file = mime.startswith(('text/html', 'image/svg', 'application/xml'))
+    # Unpublished: the page itself only for the team. Its CSS/images/JS load without the sign-in cookie (a sandboxed
+    # preview has no origin, so the browser sends no cookie), so those are served to anyone who knows the exact path.
+    if not row['published'] and (custom or (not user and html_file)):
+        return Resp(404, 'Not found', 'text/plain')
+    live = custom and row['published'] and not user
+    if mime.startswith('text/html'):
+        pub = pages.public(row)
+        data = upload.render(row, data, live, pub.get('buy_url') or '',
+                             pixel=(lambda h: pages.with_pixel(h, row.get('pixel_id'))) if live else None,
+                             heat_fn=(lambda h: heat.with_heat(h, row['id'])) if live else None,
+                             preview_base='' if custom else f"/p/{row['slug']}/")
+        cache = 'public, max-age=60, s-maxage=60' if live else 'no-store'
+    else:
+        if mime.startswith('text/javascript'):
+            data = upload.render_js(data, pages.public(row).get('buy_url') or '')
+        cache = 'public, max-age=300, s-maxage=600' if custom and row['published'] else 'no-store'
+    hdrs = [('Cache-Control', cache)]
+    if not custom:
+        hdrs += [('Content-Security-Policy', SANDBOX), ('X-Robots-Tag', 'noindex')]
+        if not mime.startswith('text/html'):
+            hdrs.append(('Access-Control-Allow-Origin', '*'))  # module scripts/fonts loaded by the sandboxed preview
+    return Resp(200, data, mime, hdrs)
 
 
 def page_view(env, body):
@@ -906,10 +982,11 @@ def route(env):
         n = int(env.get('CONTENT_LENGTH') or 0)
     except ValueError:
         n = 0
-    limit = UPLOAD_MAX if path == '/api/upload' else 1_000_000
+    limit = UPLOAD_MAX if path == '/api/upload' or path == '/api/pages/upload' or re.fullmatch(r'/api/pages/pg_[A-Za-z0-9]{8,20}/files', path) else 1_000_000
     if n > limit:
         return jresp({'ok': False, 'error': 'File too big'}, 413)
     body = env['wsgi.input'].read(n) if n else b''
+    env['nutra.body'] = body
     p = params_of(env, body)
     host = env.get('HTTP_HOST', '')
 
@@ -931,6 +1008,10 @@ def route(env):
             r = db.q1('select mime, data from uploads where id = %s', (m_up2.group(1),))
             if r:
                 return Resp(200, bytes(r['data']), r['mime'], [('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable')])
+        if crow and crow.get('kind') == 'upload' and method in ('GET', 'HEAD') and not path.startswith('/api/'):
+            r = serve_upload(crow, path.lstrip('/'), None, True)
+            if r.status != 404 or path not in ('/favicon.ico', '/robots.txt'):
+                return r
         if path in ('/favicon.ico', '/robots.txt'):
             return Resp(200 if path == '/robots.txt' else 404, 'User-agent: *\nAllow: /\n' if path == '/robots.txt' else '', 'text/plain')
         if path not in ('/api/public/postback', '/api/public/jvzoo-postback', '/api/public/clickbank', '/api/health'):
@@ -1200,8 +1281,13 @@ def route(env):
         if not h:
             return Resp(404, 'This link is turned off.', 'text/plain')
         return Resp(200, h, headers=[('X-Robots-Tag', 'noindex'), ('Cache-Control', 'no-store'), ('Referrer-Policy', 'no-referrer')])
-    m_p = re.fullmatch(r'/p/([a-z0-9-]{1,60})', path)
+    m_p = re.fullmatch(r'/p/([a-z0-9-]{1,60})(/.*)?', path)
     if m_p and method in ('GET', 'HEAD'):
+        if m_p.group(2) is not None or (db.q1('select kind from pages where slug = %s', (m_p.group(1),)) or {}).get('kind') == 'upload':
+            urow = db.q1('select * from pages where slug = %s', (m_p.group(1),))
+            if not urow or urow.get('kind') != 'upload':
+                return Resp(404, 'Not found', 'text/plain')
+            return serve_upload(urow, (m_p.group(2) or '/').lstrip('/'), user, False, slash=m_p.group(2) is not None)
         return serve_page(m_p.group(1), user, env, p)
     if path == '/api/images-check':
         if not auth.is_admin(user):

@@ -45,6 +45,12 @@ https://nutra-dashboard-taupe.vercel.app). Pushing to `main` deploys automatical
     beacon on pagehide/hidden to `/api/public/heat` (also on custom domains): visit id, device m|d, A/B code, max scroll %, up to 40 clicks
     (x = px from page centre, y px, page height, short label). Tables `heat_visits` (deepest scroll per visit) and `heat_clicks`; kept 120 days.
     Read via page act `/api/pages/<id>/heat` (POST {device, v: all|A|B, days}, any signed-in role). UI draws it over an iframe of `/p/<slug>?v=`.
+  - `lib/upload.py` — **Own designs** (page kind `upload`, Dec 2026): Pages → new page step 3 "Upload my own design" posts a .zip
+    (index.html + assets, ≤4 MB, made e.g. with Claude Code) to `/api/pages/upload`; re-upload = page act `/files` (raw zip body).
+    Files in table `page_files`. Served LIVE only on the page's own domain (any path; pixel + MARK_JS + infoad.TRACK + heatmap injected,
+    `{{BUY_URL}}` replaced by the buy link); on the dashboard only as a preview at `/p/<slug>/…` with `Content-Security-Policy: sandbox`
+    (uploaded JS must never run on the dashboard origin). Go live requires a domain. Claude acts (changes, heroes, abtest, hidden) are blocked.
+    Studio steps for uploads = `PS_UP` (Product, Your design, Buy link, Ad account, Domain, Go live).
   - `lib/history.py` — **History** tab: archiving a product pauses its active campaigns, sets `offers.status='archived'`
     (hidden everywhere) and freezes a summary in kv `history/<key>`. Restore sets it active again (ads stay paused).
   - `lib/abtest.py` — **copy A/B tests** on built pages: Claude writes version B (`/api/agent/<page>/variant`), `/p/<slug>`

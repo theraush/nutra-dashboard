@@ -2816,7 +2816,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-nudge]')
 function cardsHtml(){if(!list.length)return`<div class="pg-empty">No pages yet. Press <b>Build a new page</b> and paste a product link.</div>`;
   return list.map(p=>`<button type="button" class="pg-card" data-pg="${e(p.id)}"><div class="pg-badges">${chip(p)}${netBadge(p)}${needsPhoto(p)?'<span class="nt-tag nt-you">NO PHOTO</span>':''}</div><h3>${e(p.name||p.input.name||p.input.url)}</h3>
   <p class="nt-sub">${p.status==='building'?e(((p.phases||[]).find(x=>x.id===p.phase)||{}).label||'Starting'):p.status==='failed'?e(p.error||'Stopped'):'/p/'+e(p.slug)}</p>
-  <p class="nt-sub">${p.kind==='info'?'Info advertorial':'Story advertorial'} · ${e(p.created_by||'')} · ${new Date(p.created_at).toLocaleDateString([], {month:'short',day:'numeric'})}</p></button>`).join('');}
+  <p class="nt-sub">${p.kind==='upload'?'Your own design':p.kind==='info'?'Info advertorial':'Story advertorial'} · ${e(p.created_by||'')} · ${new Date(p.created_at).toLocaleDateString([], {month:'short',day:'numeric'})}</p></button>`).join('');}
 function renderList(){g('pgRows').innerHTML=cardsHtml();
   const s=g('pgSetup');const miss=[!ready.claude&&'the Anthropic API key (ANTHROPIC_API_KEY)',!ready.images&&'the OpenAI key for AI images (OPENAI_API_KEY; optional, pages then use your uploaded and vendor images)'].filter(Boolean);
   s.hidden=!miss.length;s.textContent=miss.length?'Not set up yet in Vercel: '+miss.join(' and ')+'.':'';g('pgNew').disabled=!canEdit||!ready.claude;}
@@ -2998,13 +2998,15 @@ function detailHtml(p){const head=`<div class="nt-head"><button type="button" cl
 // ── Page Studio: one step per screen (build steps + grow), live preview on the right ──
 let classic=false,nfStep=1;const stepOf={},testDraft={},psAcc={data:null,loading:false};
 const PS_BUILD=[['product','Product','What we\'re selling'],['audience','Audience','Who it\'s for'],['write','Write','Headline and copy'],['photo','Hero photo','The top photo'],['link','Buy link','Your affiliate link'],['ads','Ad account','Which account runs it'],['domain','Domain','Your own address'],['publish','Go live','Final check']];
+const PS_UP=[['product','Product','What we\'re selling'],['files','Your design','The .zip you made'],['link','Buy link','Your affiliate link'],['ads','Ad account','Which account runs it'],['domain','Domain','Your own address'],['publish','Go live','Final check']];
+let PSB=PS_BUILD;const psB=p=>(PSB=p&&p.kind==='upload'?PS_UP:PS_BUILD);
 const PS_WHAT=[['angle','✍️','Headline','The first line people read. Biggest lever.'],['photo','🖼️','Top photo','Same words, different photo.'],['intro','📖','Opening','The first paragraphs under the photo.'],['offer','💲','Offer','How the price and bundles are pitched.'],['hormozi','🔥','Hormozi offer','Value math, guarantee, "the obvious pick".'],['length','✂️','Shorter page','Same story, tighter.']];
 const netBadge=p=>{const n=String((p.input||{}).network||'').toLowerCase();return`<span class="pg-net${n?'':' none'}" title="Affiliate network for this offer · change it in the Buy link step">${e(n?(netChoices()[n]||n):'No network set')}</span>`;};
 let customNets={};const netChoices=()=>({...NET_NAME,...customNets});
 const NET_NAME={jvzoo:'JVZoo',clickbank:'ClickBank',digistore:'Digistore24',buygoods:'BuyGoods',everflow:'Everflow',hwaffiliate:'H&W Affiliate',wealthpay:'WealthPay',other:'Other'};
-function psDone(p,k){switch(k){case'product':return!!p.has_content;case'audience':return!!(p.input&&p.input.audience);case'write':return!!p.has_content&&p.status!=='building'&&p.status!=='failed';
+function psDone(p,k){switch(k){case'files':return!!p.has_content;case'product':return!!p.has_content;case'audience':return!!(p.input&&p.input.audience);case'write':return!!p.has_content&&p.status!=='building'&&p.status!=='failed';
   case'photo':return!!p.hero_image;case'link':return!!p.buy_url;case'ads':return!!p.offer_key&&!!p.pixel_id;case'domain':return!!p.domain;case'publish':return!!p.published;}return false;}
-function psDefault(p){if(p.status==='building'||p.status==='failed')return'write';if(p.test&&p.test.state==='running')return'results';const n=PS_BUILD.find(b=>!psDone(p,b[0]));return n?n[0]:'publish';}
+function psDefault(p){psB(p);if(p.status==='building'||p.status==='failed')return'write';if(p.test&&p.test.state==='running')return'results';const n=PSB.find(b=>!psDone(p,b[0]));return n?n[0]:'publish';}
 function psStep(p){return stepOf[p.id]||(stepOf[p.id]=psDefault(p));}
 function audLabel(a){if(!a)return'';return[({women:'Women',men:'Men',both:'Men & women'})[a.gender]||'',a.age,a.country].filter(Boolean).join(' · ');}
 function psShell(p){return`<div class="ps" id="psShell" data-id="${e(p.id)}"><div class="ps-top" id="psTop"></div><div class="ps-grid"><nav class="ps-rail" id="psRail" aria-label="Steps"></nav><div class="ps-main" id="psMain"></div>
@@ -3015,23 +3017,23 @@ function ownBar(p){if(!window.NUTRA_HOSTED)return'';
   const ro=!canEdit&&canWork?`<div class="ps-ro">👁 View only: this page belongs to <b>${e(ownerName(p))}</b>. Ask an admin to assign it to you.</div>`:'';
   return sel||ro?`<div class="ps-own">${ro}${sel}</div>`:'';}
 function psTop(p){return`<button type="button" class="nt-link" data-pgback>← All pages</button><div class="ps-title"><h1>${e(p.name||p.input.name||'New page')}</h1>${netBadge(p)}${chip(p)}</div><span style="flex:1"></span>${ownBar(p)}
-  <a class="nt-second ps-open" href="/p/${e(p.slug)}" target="_blank" rel="noopener">Open page ↗</a><button type="button" class="nt-link ps-classic" data-psclassic>Classic view</button>`;}
-function psRail(p){const s=psStep(p),n=PS_BUILD.filter(b=>psDone(p,b[0])).length,t=p.test||{};
+  <a class="nt-second ps-open" href="/p/${e(p.slug)}${p.kind==='upload'?'/':''}" target="_blank" rel="noopener">Open page ↗</a>${p.kind==='upload'?'':'<button type="button" class="nt-link ps-classic" data-psclassic>Classic view</button>'}`;}
+function psRail(p){psB(p);const s=psStep(p),n=PSB.filter(b=>psDone(p,b[0])).length,t=p.test||{};
   const it=(k,l,sub,i,done,badge)=>`<button type="button" class="ps-st${s===k?' on':''}${done?' done':''}" data-ps="${k}"${s===k?' aria-current="step"':''}><span class="ps-n">${done?'':i}</span><span class="ps-l">${l}<small>${sub}</small></span>${badge||''}</button>`;
   const tsub=({running:'Running now',ready:'B is ready',building:'Writing B…',failed:'Needs a look'})[t.state]||'A vs B';
   const rsub=t.state==='running'&&t.results&&t.results.leader?t.results.leader+' is ahead':'Who\'s winning';
-  return`<div class="ps-rh">Build the page</div><div class="ps-prog"><i style="width:${n/PS_BUILD.length*100}%"></i></div><div class="ps-progt">${n} of ${PS_BUILD.length} done</div>`
-    +PS_BUILD.map((b,i)=>it(b[0],b[1],b[2],i+1,psDone(p,b[0]))).join('')
+  return`<div class="ps-rh">Build the page</div><div class="ps-prog"><i style="width:${n/PSB.length*100}%"></i></div><div class="ps-progt">${n} of ${PSB.length} done</div>`
+    +PSB.map((b,i)=>it(b[0],b[1],b[2],i+1,psDone(p,b[0]))).join('')
     +`<div class="ps-rh">Grow</div>`+it('test','Split test',tsub,'A/B',false,t.state==='running'?'<em class="ps-live">LIVE</em>':t.state==='ready'?'<em class="ps-rdy">READY</em>':'')
     +it('results','Results',rsub,'%',false)+it('heat','Heatmap','Clicks and scroll','🔥',false);}
-function psHead(k,title,lead){const i=PS_BUILD.findIndex(b=>b[0]===k);return`<div class="ps-eye">${i>=0?`Step ${i+1} of ${PS_BUILD.length}`:'Grow'}</div><h2 class="ps-h">${title}</h2>${lead?`<p class="ps-lead">${lead}</p>`:''}`;}
+function psHead(k,title,lead){const i=PSB.findIndex(b=>b[0]===k);return`<div class="ps-eye">${i>=0?`Step ${i+1} of ${PSB.length}`:'Grow'}</div><h2 class="ps-h">${title}</h2>${lead?`<p class="ps-lead">${lead}</p>`:''}`;}
 const heroSkip={};
 function heroGate(p){if(!canEdit||p.published||!p.has_content)return'';if((p.hero_job||{}).state==='building')return'busy';
   if(!p.hero_image&&!heroSkip[p.id]&&!(p.hidden||[]).includes('hero')&&ready.images!==false)return'none';return'';}
-function psFoot(k,p){const all=PS_BUILD.map(b=>b[0]),i=all.indexOf(k),prev=all[i-1],next=all[i+1];
+function psFoot(k,p){const all=PSB.map(b=>b[0]),i=all.indexOf(k),prev=all[i-1],next=all[i+1];
   const gt=k==='photo'&&p?heroGate(p):'',lock=!!gt;
   const why=gt==='busy'?'Wait until the photos are done':gt==='none'?'Pick a top photo first (press Use this)':'';
-  return`<div class="ps-foot">${prev?`<button type="button" class="nt-link" data-ps="${prev}">← Back</button>`:''}<span style="flex:1"></span>${lock?`<span class="nt-hint">${why}${gt==='none'?' · <button type="button" class="nt-link" data-psskip>Skip for now</button>':''}</span>`:''}${next?`<button type="button" class="nt-primary" data-ps="${next}"${lock?' disabled':''}>Next: ${PS_BUILD[i+1][1]} →</button>`:k==='publish'?'<button type="button" class="nt-primary" data-ps="test">Next: grow it with a split test →</button>':''}</div>`;}
+  return`<div class="ps-foot">${prev?`<button type="button" class="nt-link" data-ps="${prev}">← Back</button>`:''}<span style="flex:1"></span>${lock?`<span class="nt-hint">${why}${gt==='none'?' · <button type="button" class="nt-link" data-psskip>Skip for now</button>':''}</span>`:''}${next?`<button type="button" class="nt-primary" data-ps="${next}"${lock?' disabled':''}>Next: ${PSB[i+1][1]} →</button>`:k==='publish'?'<button type="button" class="nt-primary" data-ps="test">Next: grow it with a split test →</button>':''}</div>`;}
 function buildingHtml(p){const ph=p.phases||[],i=Math.max(0,ph.findIndex(x=>x.id===p.phase)),m=left(p),at=new Date(Date.now()+m*60000);
   if(p.has_content&&p.phase==='checking')return`<div class="ps-box"><div class="ps-eye" style="color:var(--accent)">Almost done</div><div class="pg-count">~1 min <small>Claude is doing a final check</small></div><p class="nt-hint" style="margin:0">The page is built. <a href="/p/${e(p.slug)}" target="_blank" rel="noopener">Peek at it ↗</a></p></div>`;
   return`<div class="ps-box"><div class="ps-eye" style="color:var(--accent)">${p.revisions?'Making your changes':'Claude is building your page'}</div><div class="pg-count">~${m} min <small>left · ready around ${at.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</small></div>
@@ -3043,8 +3045,8 @@ function failedHtml(p){return`<div class="ps-box ps-warn"><div class="ps-eye" st
   ${canEdit?`<div class="nt-row">${p.has_content?'<button type="button" class="nt-primary" data-pgact="reopen">Open the page</button><button type="button" class="nt-second" data-pgact="retry">Start over</button>':'<button type="button" class="nt-primary" data-pgact="retry">Try again</button>'}<button type="button" class="nt-link nt-del" data-pgact="delete">Delete</button></div>`:''}</div>`;}
 function psCheck(items){return`<ul class="ps-check">${items.map(([ok,t,k])=>`<li class="${ok?'ok':''}">${k&&!ok?`<button type="button" class="nt-link" data-ps="${k}">${t} →</button>`:t}</li>`).join('')}</ul>`;}
 const PS={
-product:p=>{const i=p.input||{};return`<section class="card ps-card">${psHead('product','What we\'re selling','Claude read the sales page, the checkout and the fine print, so the page gets the facts right.')}
-  <div class="ps-facts"><div class="ps-fact"><small>Product</small><b>${e(p.name||i.name||'—')}</b></div><div class="ps-fact"><small>Network</small><b>${e(NET_NAME[i.network]||i.network||'—')}</b></div><div class="ps-fact"><small>Page type</small><b>${p.kind==='info'?'Information advertorial':'Story advertorial'}</b></div></div>
+product:p=>{const i=p.input||{};return`<section class="card ps-card">${psHead('product','What we\'re selling',p.kind==='upload'?'You uploaded your own design. Next: check it, add the buy link, the ad account and your domain.':'Claude read the sales page, the checkout and the fine print, so the page gets the facts right.')}
+  <div class="ps-facts"><div class="ps-fact"><small>Product</small><b>${e(p.name||i.name||'—')}</b></div><div class="ps-fact"><small>Network</small><b>${e(NET_NAME[i.network]||i.network||'—')}</b></div><div class="ps-fact"><small>Page type</small><b>${p.kind==='upload'?'Your own design (.zip)':p.kind==='info'?'Information advertorial':'Story advertorial'}</b></div></div>
   <div class="ps-link"><small>Sales page</small><a href="${e(i.url)}" target="_blank" rel="noopener">${e(i.url)}</a></div>
   ${p.status==='building'?buildingHtml(p):p.status==='failed'?failedHtml(p):''}${psFoot('product')}</section>${p.status==='building'||p.status==='failed'?'':notesHtml(p)}`;},
 audience:p=>{const a=(p.input||{}).audience||{},pi=AUD_PRESETS.findIndex(x=>x.label===a.preset);
@@ -3090,14 +3092,23 @@ publish:p=>{let ready=false;const st=domState[p.id]||{},url=p.domain?'https://'+
   ${(()=>{const net=(p.input||{}).network,netOk=!!net&&net!=='other',nn=NET_NAME[net]||net||'network',seen=netOk&&postbackNets.includes(net),pbOk=seen||!!pbTick[p.id];
     const req=[[!!p.offer_key,'Facebook ad account connected','ads'],[!!p.pixel_id,p.pixel_id?'Facebook Pixel '+p.pixel_id:'Facebook Pixel added','ads'],[netOk,netOk?'Affiliate network: '+nn:'Affiliate network set','link'],[!!p.buy_url,'Buy buttons use your affiliate link','link']];
     if(p.kind==='info'&&!(p.hidden||[]).includes('hero'))req.push([!!p.hero_image,'Top photo picked','photo']);
+    if(p.kind==='upload')req.push([!!p.domain,p.domain?'Own domain: '+p.domain+(st.connected?' (connected)':''):'Own domain (uploaded designs only run on your own domain)','domain']);
     ready=req.every(x=>x[0])&&pbOk;
     return`<div class="ps-eye" style="margin:0 0 6px">Required to go live</div>${psCheck(req)}
     <ul class="ps-check"><li class="${pbOk?'ok':''}">${seen?`Postback from ${e(nn)} received`:`<label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-pbtick${pbTick[p.id]?' checked':''}${netOk?'':' disabled'} style="margin-top:3px"><span>I set up the ${e(nn)} postback <button type="button" class="nt-link" onclick="switchTab('settings')">Settings → Affiliate networks →</button><br><span class="nt-hint">No ${e(nn)} sale or test has reached the dashboard yet. Send a test if the network has one.</span></span></label>`}</li></ul>
     <div class="ps-eye" style="margin:14px 0 6px">Page</div>`;})()}
-  ${psCheck([[psDone(p,'write'),'Page written','write'],[!!p.domain,p.domain?'Domain: '+p.domain+(st.connected?' (connected)':''):'Own domain (optional)','domain']])}
+  ${psCheck(p.kind==='upload'?[[!!p.has_content,'Design uploaded','files']]:[[psDone(p,'write'),'Page written','write'],[!!p.domain,p.domain?'Domain: '+p.domain+(st.connected?' (connected)':''):'Own domain (optional)','domain']])}
   ${canEdit?`<div class="ps-golive${p.published?' on':''}"><button type="button" class="ps-sw${p.published?' on':''}" data-pgact="${p.published?'unpublish':'publish'}" aria-label="${p.published?'Unpublish':'Publish'}"${p.has_content&&(p.published||ready)?'':' disabled'}></button><div><b>${p.published?'Live':'Not live'}</b><span>${p.published?'Click to take it offline':ready?'Click to publish':'Finish the checklist first'}</span></div></div>`:''}
   <label class="nt-f" style="margin-top:16px">Your ad link <span class="nt-hint">use it as the ad's website URL</span><div class="pg-link"><code>${e(ad)}</code><button type="button" class="nt-second" data-copy="${e(ad)}">Copy</button></div></label>${psFoot('publish')}</section>`;},
-test:p=>{const t=p.test;
+files:p=>{const u=p.upload||{},kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+  return`<section class="card ps-card">${psHead('files','Your design','The page you made outside the dashboard, e.g. with Claude Code.')}
+  <div class="ps-facts"><div class="ps-fact"><small>Files</small><b>${u.files||0}</b></div><div class="ps-fact"><small>Size</small><b>${kb(u.bytes||0)}</b></div><div class="ps-fact"><small>Uploaded</small><b>${u.at?new Date(u.at).toLocaleDateString([], {month:'short',day:'numeric'}):'—'}</b></div></div>
+  ${u.title?`<div class="ps-link"><small>Page title</small><b>${e(u.title)}</b></div>`:''}
+  <div class="ps-box"><b>Buy buttons</b><p class="nt-hint" style="margin:4px 0 0">${u.buy_tags?`✓ ${u.buy_tags} button${u.buy_tags>1?'s use':' uses'} <code>{{BUY_URL}}</code>: they go to the link from the Buy link step.`:'No <code>{{BUY_URL}}</code> found. Links straight to the checkout (JVZoo, ClickBank, Digistore24, BuyGoods, Everflow, H&amp;W) and to your buy link\'s site still get tracked. Easiest: tell Claude Code <i>“make every buy button link to {{BUY_URL}}”</i>.'}</p></div>
+  ${(u.skipped||[]).length?`<p class="nt-hint">Skipped (file type not allowed): ${u.skipped.map(e).join(', ')}</p>`:''}
+  ${canEdit?`<div class="nt-row" style="margin-top:12px"><label class="nt-second nt-filebtn">Upload a new version (.zip)<input type="file" accept=".zip,application/zip" data-upzip hidden></label><span class="nt-hint">Replaces all files. Up to 4 MB.</span></div>`:''}
+  ${psFoot('files')}</section>`;},
+test:p=>{if(p.kind==='upload')return`<section class="card ps-card">${psHead('test','Split test','')}<p class="ps-lead" style="margin:0">Split tests work on pages Claude builds. For your own design: upload a second version as a new page and send half your ads to each. Results and the heatmap work as usual.</p></section>`;const t=p.test;
   if(t)return`<section class="card ps-card ps-slim">${psHead('test',t.state==='running'?'A test is running':'Split test',t.state==='running'?'Half your visitors see A, half see B. Watch it in <b>Results</b>.':'')}${t.state==='running'?'<div class="nt-row"><button type="button" class="nt-primary" data-ps="results">See results →</button></div>':''}</section>${abHtml(p)}`;
   if(!canEdit)return`<section class="card ps-card">${psHead('test','Split test','No test running.')}</section>`;
   const d=testDraft[p.id]||(testDraft[p.id]={what:'angle',stage:0,photo:'',note:''}),w=PS_WHAT.find(x=>x[0]===d.what);
@@ -3154,7 +3165,7 @@ function heatFrame(p){const s=heatOpts(p),st=g('hmStage'),fr=g('hmFrame');if(!st
   st.style.width=W*sc+'px';fr.style.width=W+'px';fr.style.transform=`scale(${sc})`;fr.dataset.sc=sc;
   const v=s.v==='B'?'B':s.v==='A'?'A':'';fr.onload=()=>{let H=2000;try{const d=fr.contentDocument;H=Math.max(d.body.scrollHeight,d.documentElement.scrollHeight);}catch(x){}
     fr.style.height=H+'px';st.style.height=H*sc+'px';heatPaint(p,W,H,sc);setTimeout(()=>{try{const d=fr.contentDocument,H2=Math.max(d.body.scrollHeight,d.documentElement.scrollHeight);if(Math.abs(H2-H)>40){fr.style.height=H2+'px';st.style.height=H2*sc+'px';heatPaint(p,W,H2,sc);}}catch(x){}},1500);};
-  fr.src=`/p/${encodeURIComponent(p.slug)}${v?'?v='+v:''}`;heatSide(p);}
+  fr.src=`/p/${encodeURIComponent(p.slug)}${p.kind==='upload'?'/':''}${v?'?v='+v:''}`;heatSide(p);}
 function heatSide(p){const s=heatOpts(p),d=s.data,b=g('hmSide');if(!b)return;if(!d){b.innerHTML='';return;}
   if(s.mode==='scroll'){const r=d.reach||[],at=q=>{let i=r.findIndex(x=>x<q);return i<0?100:i*5;};
     b.innerHTML=`<b>How far people read</b>${r.length?`<ul class="hm-top"><li><span>Reach the middle</span><em>${r[10]}%</em></li><li><span>Reach the bundles area</span><em>${r[16]}%</em></li><li><span>Reach the very end</span><em>${r[20]}%</em></li><li><span>Half are gone by</span><em>${at(50)}% of the page</em></li></ul>`:'<p class="nt-hint">No visits yet.</p>'}`;return;}
@@ -3172,11 +3183,11 @@ function heatPaint(p,W,H,sc){const s=heatOpts(p),d=s.data,cv=g('hmCanvas'),lb=g(
 function hsl2rgb(h,s,l){const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))));};return[f(0),f(8),f(4)];}
 function psPreview(p){const f=g('psFrame');if(!f)return;const fr=f.querySelector('iframe');
   document.querySelectorAll('[data-pspv]').forEach(b=>b.classList.toggle('on',b.dataset.pspv===pvMode));f.classList.toggle('phone',pvMode==='phone');
-  const src=p.has_content?'/p/'+p.slug+'?t='+encodeURIComponent(p.updated_at||''):'';const key=src+pvMode;
-  g('psPvLink').href='/p/'+p.slug;g('psPvLink').hidden=!p.has_content;
+  const src=p.has_content?'/p/'+p.slug+(p.kind==='upload'?'/':'')+'?t='+encodeURIComponent(p.updated_at||''):'';const key=src+pvMode;
+  g('psPvLink').href='/p/'+p.slug+(p.kind==='upload'?'/':'');g('psPvLink').hidden=!p.has_content;
   if(key!==pvKey){pvKey=key;if(src)fr.src=src;else fr.removeAttribute('src');f.classList.toggle('empty',!src);}
   const w=pvMode==='phone'?390:1280,box=f.clientWidth||340;f.style.setProperty('--k',String((pvMode==='phone'?Math.min(box,300):box)/w));}
-function psRender(p){let sh=g('psShell');if(!sh||sh.dataset.id!==p.id){g('pgDetail').innerHTML=psShell(p);pvKey='';g('pgDetail').dataset.sig='';}
+function psRender(p){psB(p);let sh=g('psShell');if(!sh||sh.dataset.id!==p.id){g('pgDetail').innerHTML=psShell(p);pvKey='';g('pgDetail').dataset.sig='';}
   g('psTop').innerHTML=psTop(p);g('psRail').innerHTML=psRail(p);
   const step=psStep(p),m=g('psMain'),box=g('heroBox');{const gr=g('psShell').querySelector('.ps-grid');if(gr)gr.classList.toggle('ps-wide',step==='heat');}
   const hsig=JSON.stringify(p.hero_job||'')+(p.hero_options||[]).map(x=>x.id).join(',')+heroSel.join(',')+heroLike;
@@ -3188,7 +3199,7 @@ function psRender(p){let sh=g('psShell');if(!sh||sh.dataset.id!==p.id){g('pgDeta
     Object.entries(keep).forEach(([id,v])=>{const x=g(id);if(x&&was===step)x.value=v;});}
   g('pgDetail').dataset.sig='x';psPreview(p);if(window.navPagesSync)window.navPagesSync();}
 function psGo(k){const p=list.find(x=>x.id===openId);if(!p)return;
-  const order=PS_BUILD.map(b=>b[0]).concat(['test','results','heat']),ai=order.indexOf(k),pi=order.indexOf('photo');
+  const order=PSB.map(b=>b[0]).concat(['test','results','heat']),ai=order.indexOf(k),pi=order.indexOf('photo');
   const gt=heroGate(p);if(ai>pi&&gt){toast(gt==='busy'?'Wait until the hero photos are done':'Pick a top photo first, or press Skip');if(stepOf[p.id]==='photo')return;k='photo';}
   stepOf[p.id]=k;g('pgDetail').dataset.sig='';render();const t=g('psShell');if(t&&window.scrollY>t.offsetTop)window.scrollTo({top:t.offsetTop-10,behavior:'smooth'});}
 function secHtml(p){const ss=p.sections||[];if(!ss.length)return'';const hid=new Set(p.hidden||[]),n=ss.filter(s=>hid.has(s.id)).length;
@@ -3246,7 +3257,9 @@ function formHtml(){return`<div class="ps"><div class="ps-top"><button type="but
     <div class="ps-foot"><button type="button" class="nt-link" data-nfgo="1">← Back</button><span style="flex:1"></span><button type="button" class="nt-primary" data-nfgo="3">Next: Style →</button></div></div>
   <div data-nf="3" hidden><div class="ps-eye">Step 3 of 3</div><h2 class="ps-h">Pick the style, then build</h2><p class="ps-lead">Claude researches, writes, makes the top photo and builds the page. About 15–20 minutes; you can close this tab.</p>
     <div class="ps-cards"><label class="ps-opt ps-radio"><input type="radio" name="kind" value="info" checked><b>Information advertorial <em class="pg-default">default</em></b><span>Editor's explainer with animated drawings. <a href="/demo/info-advertorial-v4" target="_blank" rel="noopener">Example ↗</a></span></label>
-    <label class="ps-opt ps-radio"><input type="radio" name="kind" value="advertorial"><b>Story advertorial</b><span>A reader's story, magazine style.</span></label></div>
+    <label class="ps-opt ps-radio"><input type="radio" name="kind" value="advertorial"><b>Story advertorial</b><span>A reader's story, magazine style.</span></label>
+    <label class="ps-opt ps-radio"><input type="radio" name="kind" value="upload"><b>Upload my own design</b><span>A .zip you made, e.g. with Claude Code. No AI build.</span></label></div>
+    <div class="nt-f" id="nfZip" hidden style="margin-top:14px">Your design (.zip) * <span class="nt-hint">a folder with index.html, zipped · up to 4 MB · buy buttons: href="{{BUY_URL}}"</span><input type="file" name="zip" accept=".zip,application/zip"></div>
     <label class="nt-f" style="margin-top:14px">Notes for Claude <span class="nt-hint">optional: angle, claims to avoid</span><textarea name="notes" rows="2"></textarea></label>
     <div class="ps-foot"><button type="button" class="nt-link" data-nfgo="2">← Back</button><span style="flex:1"></span><button type="submit" class="nt-primary">Build my page →</button></div></div>
   </form></div></div>`;}
@@ -3259,7 +3272,7 @@ function render(){canEdit=canWork;if(mode==='list'){g('pgList').hidden=false;g('
   g('pgList').hidden=true;g('pgDetail').hidden=false;
   if(mode==='new'){g('pgDetail').innerHTML=formHtml();thumbs();setAud(0);nfShow(nfStep=1);if(pre){const f=g('pgForm'),set=(n,v)=>{if(f.elements[n]&&v)f.elements[n].value=v;};set('url',pre.url);set('name',pre.name);set('network',pre.network);set('buy',(pre.buy||[]).join('\n'));set('notes',pre.notes);if(pre.buy&&pre.buy.length)f.querySelector('.pg-sum').open=true;f.dataset.scout=pre.scout||'';f.dataset.plan=pre.plan||'';toast('Filled in from '+(pre.plan?'the Test Plan':'Offer Scout')+'. Pick the audience, then build.');pre=null;}return;}
   const p=list.find(x=>x.id===openId);if(!p){mode='list';render();return;}
-  canEdit=pageOwn(p);
+  canEdit=pageOwn(p);if(p.kind==='upload')classic=false;
   if(!classic){psRender(p);return;}
   const keep=g('pgChanges')&&g('pgChanges').value;const hadFrame=document.querySelector('#pgDetail iframe');
   const hsig=JSON.stringify(p.hero_job||'')+(p.hero_options||[]).map(x=>x.id).join(',')+heroSel.join(',')+heroLike;
@@ -3302,14 +3315,21 @@ async function act(a){const p=list.find(x=>x.id===openId);if(!p)return;
   g('pgDetail').dataset.sig='';render();}catch(err){toast(err.message);}}
 async function submit(ev){ev.preventDefault();const f=ev.target,v=n=>(f.elements[n].value||'').trim();
   if(ups.some(u=>!u.url&&!u.err)){toast('Wait until the images finish uploading');return;}
-  const btn=f.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Starting Claude…';
+  const btn=f.querySelector('button[type=submit]'),kind0=(f.querySelector('input[name=kind]:checked')||{}).value;
+  if(kind0==='upload'){const zf=f.elements.zip.files[0];if(!zf){toast('Pick the .zip with your design');return;}if(zf.size>4000000){toast('The .zip is over 4 MB. Shrink the images or host videos on YouTube/Vimeo.');return;}
+    btn.disabled=true;btn.textContent='Uploading…';
+    try{const qs=new URLSearchParams({url:v('url'),name:v('name'),network:v('network'),buy:v('buy'),audience:JSON.stringify({preset:f.dataset.preset||'',gender:v('aud_gender'),age:v('aud_age'),country:v('aud_country'),notes:v('aud_notes')})});
+      const r=await fetch('/api/pages/upload?'+qs,{method:'POST',headers:{'Content-Type':'application/zip'},credentials:'same-origin',body:zf});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'Upload failed');
+      list.unshift(j.page);ups=[];openId=j.page.id;stepOf[j.page.id]='files';mode='detail';render();}
+    catch(err){toast(err.message);btn.disabled=false;btn.textContent='Upload my page →';}return;}
+  btn.disabled=true;btn.textContent='Starting Claude…';
   try{const kind=(f.querySelector('input[name=kind]:checked')||{}).value||'advertorial';const audience={preset:f.dataset.preset||'',gender:v('aud_gender'),age:v('aud_age'),country:v('aud_country'),notes:v('aud_notes')};const j=await api('/api/pages',{kind,audience,url:v('url'),name:v('name'),network:v('network'),buy_links:v('buy').split(/\s*\n\s*/).filter(Boolean),images:ups.filter(u=>u.url).map(u=>u.url),notes:v('notes'),scout_id:f.dataset.scout||'',plan_id:f.dataset.plan||''});
     list.unshift(j.page);ups=[];openId=j.page.id;mode=j.page.status==='failed'?'detail':'detail';render();}
   catch(err){toast(err.message);btn.disabled=false;btn.textContent='Build page';}}
 window.addEventListener('resize',()=>{const p=mode==='detail'&&!classic&&list.find(x=>x.id===openId);if(p)psPreview(p);});
 let pre=null;window.pgPrefill=x=>{pre=x;mode='new';ups=[];};
 window.pgShow=async()=>{await load();render();startTimer();};
-window.psSteps=()=>{const p=mode==='detail'&&!classic&&list.find(x=>x.id===openId);if(!p)return null;const cur=psStep(p),t=p.test||{};return{id:p.id,build:PS_BUILD.map(b=>({k:b[0],l:b[1],done:psDone(p,b[0]),on:cur===b[0]})),grow:[{k:'test',l:'Split test',on:cur==='test',live:t.state==='running',ready:t.state==='ready'},{k:'results',l:'Results',on:cur==='results'},{k:'heat',l:'Heatmap',on:cur==='heat'}]};};window.psGoExt=k=>psGo(k);window.pgList=()=>list;window.pgOpen=async id=>{if(!list.length)await load();openId=id;mode='detail';g('pgDetail').dataset.sig='';render();refreshOpen().then(render);window.scrollTo(0,0);if(window.navPagesSync)window.navPagesSync();};window.pgCurrent=()=>mode==='detail'?openId:null;
+window.psSteps=()=>{const p=mode==='detail'&&!classic&&list.find(x=>x.id===openId);if(!p)return null;psB(p);const cur=psStep(p),t=p.test||{};return{id:p.id,build:PSB.map(b=>({k:b[0],l:b[1],done:psDone(p,b[0]),on:cur===b[0]})),grow:[{k:'test',l:'Split test',on:cur==='test',live:t.state==='running',ready:t.state==='ready'},{k:'results',l:'Results',on:cur==='results'},{k:'heat',l:'Heatmap',on:cur==='heat'}]};};window.psGoExt=k=>psGo(k);window.pgList=()=>list;window.pgOpen=async id=>{if(!list.length)await load();openId=id;mode='detail';g('pgDetail').dataset.sig='';render();refreshOpen().then(render);window.scrollTo(0,0);if(window.navPagesSync)window.navPagesSync();};window.pgCurrent=()=>mode==='detail'?openId:null;
 window.pgInit=()=>{canWork=['owner','admin','buyer'].includes(me().role)||!window.NUTRA_HOSTED;isAdm=['owner','admin'].includes(me().role)||!window.NUTRA_HOSTED;canEdit=canWork;if(window.NUTRA_HOSTED)setTimeout(()=>{if(!list.length)load();},400);
   g('pagesView').addEventListener('click',ev=>{const ncp=ev.target.closest('[data-notecopy]');if(ncp){const p=list.find(x=>x.id===openId);if(p){const txt=noteAsk(p);
       try{navigator.clipboard.writeText(txt).then(()=>{ncp.textContent='Copied ✓ paste it into Telegram';setTimeout(()=>{ncp.textContent='Copy questions for affiliate manager';},2500);},()=>toast('Could not copy'));}catch(err){toast('Could not copy');}}return;}const nfg=ev.target.closest('[data-nfgo]');if(nfg){nfShow(+nfg.dataset.nfgo);return;}if(ev.target.closest('[data-ps],[data-pspv],[data-psclassic],[data-psstudio],[data-psaudp],[data-psaud],[data-pstw],[data-pstp],[data-psstage],[data-psmake],[data-psoffer],[data-psnet],[data-pspixel],[data-pbtick],[data-pssec],[data-psskip],[data-hm]')){psClick(ev);return;}const db_=ev.target.closest('[data-dom]');if(db_){dom(db_);return;}const bl=ev.target.closest('[data-buylink]');if(bl){(async()=>{const p=list.find(x=>x.id===openId);bl.disabled=true;try{const j=await api('/api/pages/'+p.id+'/buy_link',{url:(g('buyLink')||{}).value||''});Object.assign(p,j.page);toast('Done: '+j.changed+' buy link(s) now go to your tracking link');g('pgDetail').dataset.sig='';render();}catch(err){toast(err.message);bl.disabled=false;}})();return;}const di=ev.target.closest('[data-domidea]');if(di){domIdea();return;}const du=ev.target.closest('[data-domuse]');if(du){const i=g('domInput');if(i){i.value=du.dataset.domuse;i.focus();i.scrollIntoView({block:'center'});}toast('Press Save after you have bought the domain');return;}const hl=ev.target.closest('[data-herolike]');if(hl){heroBriefDraft=(g('heroBrief')||{}).value??null;heroLike=hl.dataset.herolike;g('pgDetail').dataset.sig='';render();if(heroLike){const b=g('heroBrief');b&&b.scrollIntoView({block:'center'});toast('Style picked: add your idea (optional), then Make 5 or 10');}return;}const hb=ev.target.closest('[data-hero]');if(hb){hero(hb);return;}const abb=ev.target.closest('[data-ab]');if(abb){ab(abb);return;}const au=ev.target.closest('[data-aud]');if(au){setAud(+au.dataset.aud);return;}
@@ -3319,7 +3339,13 @@ window.pgInit=()=>{canWork=['owner','admin','buyer'].includes(me().role)||!windo
     else if(un){ups.splice(+un.dataset.unpg,1);thumbs();}
     else if(cp){try{navigator.clipboard.writeText(cp.dataset.copy).then(()=>toast('Copied'),()=>{});}catch(err){}}
     const dm=ev.target.closest('[data-dismiss]');if(dm){const p=list.find(x=>x.id===openId);api('/api/pages/'+openId+'/dismiss',{index:+dm.dataset.dismiss}).then(j=>{Object.assign(p,j.page);g('pgDetail').dataset.sig='';render();}).catch(err=>toast(err.message));}});
-  g('pagesView').addEventListener('change',async ev=>{if(ev.target.matches('[data-pgassign]')){const p=list.find(x=>x.id===openId);if(!p)return;
+  g('pagesView').addEventListener('change',async ev=>{
+    if(ev.target.matches('#pgForm input[name=kind]')){const up=ev.target.value==='upload',f=g('pgForm');g('nfZip').hidden=!up;const b=f.querySelector('button[type=submit]');if(b)b.textContent=up?'Upload my page →':'Build my page →';const nl=f.elements.notes&&f.elements.notes.closest('label');if(nl)nl.hidden=up;const ld=f.querySelector('[data-nf="3"] .ps-lead');if(ld){ld.dataset.t=ld.dataset.t||ld.textContent;ld.textContent=up?'Your page goes up as it is: no AI build. Then add the buy link, ad account and your domain.':ld.dataset.t;}return;}
+    if(ev.target.matches('[data-upzip]')){const p=list.find(x=>x.id===openId),zf=ev.target.files[0];ev.target.value='';if(!p||!zf)return;
+      if(zf.size>4000000){toast('The .zip is over 4 MB. Shrink the images or host videos on YouTube/Vimeo.');return;}toast('Uploading…');
+      try{const r=await fetch('/api/pages/'+p.id+'/files',{method:'POST',headers:{'Content-Type':'application/zip'},credentials:'same-origin',body:zf});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'Upload failed');
+        Object.assign(p,j.page);pvKey='';toast('New design is up');g('pgDetail').dataset.sig='';render();}catch(err){toast(err.message);}return;}
+    if(ev.target.matches('[data-pgassign]')){const p=list.find(x=>x.id===openId);if(!p)return;
       try{const j=await api('/api/pages/'+p.id+'/assign',{email:ev.target.value});Object.assign(p,j.page);toast('Assigned to '+ownerName(p));g('pgDetail').dataset.sig='';const sh=g('psShell');if(sh)sh.dataset.id='';render();}catch(err){toast(err.message);}return;}
     if(ev.target.id==='pgFiles'){upload(ev.target.files);ev.target.value='';}
     if(ev.target.dataset&&ev.target.dataset.herosel){const id=ev.target.dataset.herosel;heroSel=ev.target.checked?[...heroSel.filter(x=>x!==id),id].slice(-2):heroSel.filter(x=>x!==id);g('pgDetail').dataset.sig='';render();return;}

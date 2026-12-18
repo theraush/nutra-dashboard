@@ -27,7 +27,7 @@ CHANGE_PHASES = [('starting', 'Starting', 1), ('writing', 'Making your changes',
                  ('building', 'Building the page', 1), ('checking', 'Checking everything', 1)]
 INFO_PHASES = [('starting', 'Starting', 1), ('research', 'Researching the product', 5), ('writing', 'Writing the article', 5),
                ('images', 'Making the hero photo', 3), ('building', 'Drawing the animations', 2), ('checking', 'Checking everything', 1)]
-KINDS = {'advertorial': 'Story advertorial', 'info': 'Information advertorial'}
+KINDS = {'advertorial': 'Story advertorial', 'info': 'Information advertorial', 'upload': 'Your own design'}
 STALE_MIN = 75  # a build with no news for this long is marked failed
 
 
@@ -110,6 +110,7 @@ def public(row, full=False):
     out['offer_key'] = row.get('offer_key')
     out['hidden'] = row.get('hidden') or []
     out['sections'] = infoad.sections(c) if row.get('kind') == 'info' and isinstance(c, dict) and c else []
+    out['upload'] = c.get('upload') if row.get('kind') == 'upload' and isinstance(c, dict) else None
     out.update(abtest.public(row))
     out.update(heroes.public(row))
     if full:
@@ -505,6 +506,32 @@ def create(inp, user, base):
     return get(pid)
 
 
+def create_upload(inp, user, files, info):
+    """A page from a design made outside the dashboard (.zip): ready at once, no Claude build."""
+    from . import upload
+    setup()
+    pid = new_id()
+    slug = unique_slug(inp.get('name') or info.get('title') or re.sub(r'^www\.', '', re.sub(r'^https?://', '', inp.get('url', ''))).split('.')[0] or 'my-page')
+    buy = next((u for u in (inp.get('buy_links') or []) if str(u).startswith('https://')), '')
+    content = {'upload': info, 'bundles': [{'url': buy}] if buy else []}
+    with db.conn().transaction():
+        db.q("""insert into pages (id, slug, kind, name, status, phase, input, content, created_by, assigned_to, started_at, finished_at, delivered_at)
+                values (%s,%s,'upload',%s,'ready','done',%s,%s,%s,%s, now(), now(), now())""",
+             (pid, slug, inp.get('name') or info.get('title') or None, db.J({**inp, 'kind': 'upload'}), db.J(content), user['email'], user['email']))
+        upload.save(pid, files)
+    log(pid, f"Design uploaded: {info.get('files')} files")
+    return get(pid)
+
+
+def replace_upload(row, files, info):
+    from . import upload
+    c = row.get('content') if isinstance(row.get('content'), dict) else {}
+    upload.save(row['id'], files)
+    db.q('update pages set content = %s, updated_at = now() where id = %s', (db.J({**c, 'upload': info}), row['id']))
+    log(row['id'], f"New design uploaded: {info.get('files')} files")
+    return get(row['id'])
+
+
 def request_changes(row, text, user, base, keep_notes=False):
     if not keep_notes:  # a rewrite gets fresh warnings from Claude; a photo-only redo keeps the ones the team still needs
         db.q("update pages set notes = (select coalesce(jsonb_agg(n), '[]'::jsonb) from jsonb_array_elements(notes) n where n->>'kind' = 'info') where id = %s", (row['id'],))
@@ -689,6 +716,10 @@ def set_buy_link(row, url):
     c = row.get('content')
     if not c:
         return {'ok': False, 'error': 'This page has no content yet.'}
+    if row.get('kind') == 'upload':  # own design: one link, put into {{BUY_URL}} and marked buy links when served
+        db.q('update pages set content = %s, updated_at = now() where id = %s', (db.J({**c, 'bundles': [{'url': url}]}), row['id']))
+        log(row['id'], 'Buy link set to ' + url.split('?')[0])
+        return {'ok': True, 'changed': 1}
     old = set(_bundle_urls(c))
     src = str((row.get('input') or {}).get('url') or '')
     if src.startswith('http') and 'hop.clickbank.net' not in src:

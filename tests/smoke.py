@@ -3,7 +3,7 @@
 Run:  DATABASE_URL=postgresql://... python3 tests/smoke.py      (CI runs it on every push: .github/workflows/smoke.yml)
 It creates its own tables/rows in that database, so point it at a throwaway database, never production.
 Outside calls (Meta, Claude, OpenAI, Gethookd, RDAP) are replaced with stubs."""
-import time, io, json, os, sys
+import urllib.parse, time, io, json, os, sys
 
 os.environ.setdefault('OWNER_EMAIL', 'owner@test.local')
 assert 'neon' not in os.environ.get('DATABASE_URL', ''), 'Use a throwaway database, not production'
@@ -25,16 +25,21 @@ from lib import pages, accounts, scout  # noqa: E402
 FAIL = []
 
 
-def call(email, method, path, body=None, host='localhost', query=''):
-    raw = json.dumps(body or {}).encode()
+HDRS = {}
+
+
+def call(email, method, path, body=None, host='localhost', query='', raw=None, ctype='application/json'):
+    raw = raw if raw is not None else json.dumps(body or {}).encode()
     env = {'REQUEST_METHOD': method, 'PATH_INFO': path, 'QUERY_STRING': query, 'HTTP_HOST': host, 'SERVER_NAME': host, 'SERVER_PORT': '80',
-           'wsgi.input': io.BytesIO(raw), 'CONTENT_LENGTH': str(len(raw)), 'CONTENT_TYPE': 'application/json',
+           'wsgi.input': io.BytesIO(raw), 'CONTENT_LENGTH': str(len(raw)), 'CONTENT_TYPE': ctype,
            'HTTP_ORIGIN': 'http://' + host, 'wsgi.url_scheme': 'http'}
     if email:
         env['HTTP_COOKIE'] = f"{auth.COOKIE}={auth.make_cookie(email)}"
     out = {}
     def sr(st, h, *a):
         out['st'] = int(st.split()[0])
+        HDRS.clear()
+        HDRS.update({k.lower(): v for k, v in h})
     try:
         b = b''.join(index.app(env, sr))
     except Exception as e:  # noqa: BLE001
@@ -443,6 +448,74 @@ check('owner kill + reassign', st, b)
 st, b = call('owner@test.local', 'POST', '/api/plan', {'op': 'delete', 'id': aid})
 check('owner delete plan item', st, b)
 db.q("delete from plan_items where name like 'Smoke%'")
+
+# ── own design (.zip) pages ──
+import zipfile as _zf  # noqa: E402
+def _zip(files):
+    bio = io.BytesIO()
+    with _zf.ZipFile(bio, 'w') as z:
+        for k, v in files.items():
+            z.writestr(k, v)
+    return bio.getvalue()
+ZIP = _zip({'site/index.html': '<html><head><title>Smoke Up</title><link rel="stylesheet" href="/css/a.css"></head><body><a href="{{BUY_URL}}">Buy</a><a href="https://www.jvzoo.com/b/1/2/3">J</a></body></html>',
+            'site/css/a.css': 'body{color:red}', 'site/about.html': '<html><head></head><body>About</body></html>', 'site/evil.exe': 'x', '__MACOSX/site/._index.html': 'x'})
+st, b = call('viewer@test.local', 'POST', '/api/pages/upload', raw=ZIP, ctype='application/zip', query='name=Smoke+Up')
+check('viewer upload design -> 403', st, b, ok=(403,))
+st, b = call('buyer@test.local', 'POST', '/api/pages/upload', raw=b'not a zip', ctype='application/zip')
+check('upload not a zip -> 400', st, b, ok=(400,))
+st, b = call('buyer@test.local', 'POST', '/api/pages/upload', raw=_zip({'a.html': 'x'}), ctype='application/zip')
+check('upload without index.html -> 400', st, b, ok=(400,))
+st, b = call('buyer@test.local', 'POST', '/api/pages/upload', raw=ZIP, ctype='application/zip',
+             query=urllib.parse.urlencode({'name': 'Smoke Up', 'url': 'https://seller.example.com', 'network': 'jvzoo', 'buy': 'https://www.jvzoo.com/b/9/8/7'}))
+check('buyer upload design', st, b)
+up = json.loads(b)['page'] if st == 200 else {}
+upid, upslug = up.get('id', ''), up.get('slug', '')
+if (up.get('upload') or {}).get('files') != 3 or up.get('buy_url') != 'https://www.jvzoo.com/b/9/8/7' or up.get('kind') != 'upload':
+    FAIL.append(f'upload meta wrong: {up}'); print('FAIL upload meta', up)
+st, b = call('buyer@test.local', 'GET', f'/p/{upslug}')
+check('upload preview redirects to /p/slug/', st, b, ok=(302,))
+st, b = call('buyer@test.local', 'GET', f'/p/{upslug}/')
+check('upload preview (sandboxed)', st, b)
+if 'sandbox' not in HDRS.get('content-security-policy', '') or f'/p/{upslug}/css/a.css' not in b or 'https://www.jvzoo.com/b/9/8/7' not in b or 'sendBeacon' in b:
+    FAIL.append('upload preview wrong'); print('FAIL upload preview', HDRS, b[:300])
+st, b = call('buyer@test.local', 'GET', f'/p/{upslug}/css/a.css')
+check('upload preview asset', st, b)
+st, b = call(None, 'GET', f'/p/{upslug}/')
+check('upload preview signed out (unpublished) -> 404', st, b, ok=(404,))
+st, b = call(None, 'GET', f'/p/{upslug}/css/a.css')
+check('upload preview asset loads without cookie (sandboxed iframe)', st, b)
+if HDRS.get('access-control-allow-origin') != '*' or 'sandbox' not in HDRS.get('content-security-policy', ''):
+    FAIL.append('preview asset headers'); print('FAIL preview asset headers', HDRS)
+_bad = bytearray(ZIP); _i = _bad.find(b'body{color'); _bad[_i:_i + 4] = b'XXXX'
+st, b = call('buyer@test.local', 'POST', '/api/pages/upload', raw=bytes(_bad), ctype='application/zip')
+check('upload corrupt zip -> 400 (not 500)', st, b, ok=(400,))
+st, b = call('buyer@test.local', 'POST', f'/api/pages/{upid}/changes', {'text': 'x'})
+check('upload page: Claude changes blocked', st, b, ok=(400,))
+st, b = call('buyer@test.local', 'POST', f'/api/pages/{upid}/buy_link', {'url': 'https://www.jvzoo.com/b/5/5/5'})
+check('upload page: set buy link', st, b)
+st, b = call('buyer@test.local', 'POST', f'/api/pages/{upid}/files', raw=ZIP, ctype='application/zip')
+check('upload page: new version', st, b)
+st, b = call('buyer@test.local', 'POST', f'/api/pages/{upid}/publish', {'published': True})
+check('upload page: publish without domain -> 400', st, b, ok=(400,))
+db.q("update pages set domain = 'up.smoke-domain.com', published = true where id = %s", (upid,))
+st, b = call(None, 'GET', '/', host='up.smoke-domain.com')
+check('upload page live on own domain', st, b)
+if 'https://www.jvzoo.com/b/5/5/5' not in b or 'sendBeacon' not in b or 'data-bundle' not in b or 'content-security-policy' in HDRS:
+    FAIL.append('upload live page wrong'); print('FAIL upload live', b[-600:])
+st, b = call(None, 'GET', '/css/a.css', host='up.smoke-domain.com')
+check('upload asset on own domain', st, b)
+st, b = call(None, 'GET', '/about', host='up.smoke-domain.com')
+check('upload pretty URL /about', st, b)
+st, b = call(None, 'GET', '/evil.exe', host='up.smoke-domain.com')
+check('upload: disallowed file not stored -> 404', st, b, ok=(404,))
+st, b = call(None, 'GET', '/api/pages', host='up.smoke-domain.com')
+check('own domain: dashboard API not reachable -> 404', st, b, ok=(404,))
+st, b = call('buyer@test.local', 'GET', '/api/pages')
+check('pages list with an upload page', st, b)
+st, b = call('owner@test.local', 'POST', f'/api/pages/{upid}/delete', {})
+check('owner deletes upload page', st, b)
+if db.q1('select 1 as x from page_files where page_id = %s', (upid,)):
+    FAIL.append('upload files left after delete'); print('FAIL upload files left')
 
 print(f"\n{'FAILED: ' + ', '.join(FAIL) if FAIL else 'All smoke checks passed'}")
 sys.exit(1 if FAIL else 0)
