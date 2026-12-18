@@ -217,10 +217,10 @@ def api_pages(env, path, method, p, user):
     if act in LOGGED_PAGE_ACTS and act != 'publish':
         activity.log(user, f"{LOGGED_PAGE_ACTS[act](p)} · {pname}", 'page')
     if row.get('kind') == 'upload' and act in ('changes', 'retry', 'redo_images', 'abtest', 'heroes', 'hidden', 'reopen', 'stop'):
-        return jresp({'ok': False, 'error': 'This page is your own uploaded design: change it and upload a new .zip in the "Your design" step.'}, 400)
+        return jresp({'ok': False, 'error': 'This page is your own uploaded design: change it and upload a new version in the "Your design" step.'}, 400)
     if act == 'files':  # replace the uploaded design
         if row.get('kind') != 'upload':
-            return jresp({'ok': False, 'error': 'Only pages made from an uploaded design take a .zip.'}, 400)
+            return jresp({'ok': False, 'error': 'Only pages made from an uploaded design take a new file.'}, 400)
         try:
             files, skipped = upload.read_zip(env.get('nutra.body') or b'')
         except ValueError as e:

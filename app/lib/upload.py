@@ -56,10 +56,15 @@ def _mime(path):
 
 def read_zip(raw):
     """Check a .zip and return {path: bytes}. Raises ValueError with a plain-English reason."""
+    head = raw[:2048].lstrip(b'\xef\xbb\xbf \t\r\n').lower()
+    if not raw.startswith(b'PK') and head.startswith((b'<!doctype html', b'<html', b'<head', b'<!--', b'<meta', b'<body', b'<style', b'<title', b'<link', b'<script')):
+        if len(raw) > MAX_FILE:  # one plain .html file (all CSS/JS inside it, images as links or data:)
+            raise ValueError('The page is too big (over 4 MB).')
+        return {'index.html': raw}, []
     try:
         z = zipfile.ZipFile(io.BytesIO(raw))
     except zipfile.BadZipFile:
-        raise ValueError('That is not a .zip file. Zip the folder with index.html in it and try again.')
+        raise ValueError('Upload a .zip (folder with index.html) or a single .html file.')
     infos = [i for i in z.infolist() if not i.is_dir() and not SKIP.search(i.filename)]
     if not infos:
         raise ValueError('The .zip is empty.')

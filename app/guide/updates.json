@@ -2,6 +2,18 @@
  "_how": "Newest first. Add an entry with every change people will notice. tag: new | better | fix. ru = Russian text for Alex. go = {tab, page, step} opens that screen.",
  "updates": [
   {
+   "id": "u-2026-12-18-upload-html",
+   "date": "2026-12-18",
+   "tag": "better",
+   "t": "Own design: a single .html file works too",
+   "d": "Besides a .zip, you can now upload one .html file (everything inside it). Media buyers can do it themselves: Pages → Build a new page → Step 3 → Upload my own design.",
+   "ru_t": "Свой дизайн: можно загрузить один .html файл",
+   "ru_d": "Кроме .zip теперь можно загрузить один .html файл (всё внутри него). Медиабайеры могут делать это сами: Pages → Build a new page → шаг 3 → Upload my own design.",
+   "go": {
+    "tab": "pages"
+   }
+  },
+  {
    "id": "u-2026-12-18-upload-design",
    "date": "2026-12-18",
    "tag": "new",

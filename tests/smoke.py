@@ -463,6 +463,12 @@ st, b = call('viewer@test.local', 'POST', '/api/pages/upload', raw=ZIP, ctype='a
 check('viewer upload design -> 403', st, b, ok=(403,))
 st, b = call('buyer@test.local', 'POST', '/api/pages/upload', raw=b'not a zip', ctype='application/zip')
 check('upload not a zip -> 400', st, b, ok=(400,))
+st, b = call('buyer@test.local', 'POST', '/api/pages/upload', raw=b'<!DOCTYPE html><html><head><title>One file</title></head><body><a href="{{BUY_URL}}">Buy</a></body></html>', ctype='application/octet-stream', query='name=Smoke+One')
+check('buyer uploads a single .html file', st, b)
+if st == 200 and (json.loads(b)['page'].get('upload') or {}).get('buy_tags') != 1:
+    FAIL.append('single html meta'); print('FAIL single html', b[:300])
+if st == 200:
+    _sid = json.loads(b)['page']['id']; db.q('delete from page_files where page_id = %s', (_sid,)); db.q('delete from pages where id = %s', (_sid,))
 st, b = call('buyer@test.local', 'POST', '/api/pages/upload', raw=_zip({'a.html': 'x'}), ctype='application/zip')
 check('upload without index.html -> 400', st, b, ok=(400,))
 st, b = call('buyer@test.local', 'POST', '/api/pages/upload', raw=ZIP, ctype='application/zip',

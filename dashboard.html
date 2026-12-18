@@ -3106,7 +3106,7 @@ files:p=>{const u=p.upload||{},kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math
   ${u.title?`<div class="ps-link"><small>Page title</small><b>${e(u.title)}</b></div>`:''}
   <div class="ps-box"><b>Buy buttons</b><p class="nt-hint" style="margin:4px 0 0">${u.buy_tags?`✓ ${u.buy_tags} button${u.buy_tags>1?'s use':' uses'} <code>{{BUY_URL}}</code>: they go to the link from the Buy link step.`:'No <code>{{BUY_URL}}</code> found. Links straight to the checkout (JVZoo, ClickBank, Digistore24, BuyGoods, Everflow, H&amp;W) and to your buy link\'s site still get tracked. Easiest: tell Claude Code <i>“make every buy button link to {{BUY_URL}}”</i>.'}</p></div>
   ${(u.skipped||[]).length?`<p class="nt-hint">Skipped (file type not allowed): ${u.skipped.map(e).join(', ')}</p>`:''}
-  ${canEdit?`<div class="nt-row" style="margin-top:12px"><label class="nt-second nt-filebtn">Upload a new version (.zip)<input type="file" accept=".zip,application/zip" data-upzip hidden></label><span class="nt-hint">Replaces all files. Up to 4 MB.</span></div>`:''}
+  ${canEdit?`<div class="nt-row" style="margin-top:12px"><label class="nt-second nt-filebtn">Upload a new version (.html or .zip)<input type="file" accept=".zip,.html,.htm,application/zip,text/html" data-upzip hidden></label><span class="nt-hint">Replaces all files. Up to 4 MB.</span></div>`:''}
   ${psFoot('files')}</section>`;},
 test:p=>{if(p.kind==='upload')return`<section class="card ps-card">${psHead('test','Split test','')}<p class="ps-lead" style="margin:0">Split tests work on pages Claude builds. For your own design: upload a second version as a new page and send half your ads to each. Results and the heatmap work as usual.</p></section>`;const t=p.test;
   if(t)return`<section class="card ps-card ps-slim">${psHead('test',t.state==='running'?'A test is running':'Split test',t.state==='running'?'Half your visitors see A, half see B. Watch it in <b>Results</b>.':'')}${t.state==='running'?'<div class="nt-row"><button type="button" class="nt-primary" data-ps="results">See results →</button></div>':''}</section>${abHtml(p)}`;
@@ -3258,8 +3258,8 @@ function formHtml(){return`<div class="ps"><div class="ps-top"><button type="but
   <div data-nf="3" hidden><div class="ps-eye">Step 3 of 3</div><h2 class="ps-h">Pick the style, then build</h2><p class="ps-lead">Claude researches, writes, makes the top photo and builds the page. About 15–20 minutes; you can close this tab.</p>
     <div class="ps-cards"><label class="ps-opt ps-radio"><input type="radio" name="kind" value="info" checked><b>Information advertorial <em class="pg-default">default</em></b><span>Editor's explainer with animated drawings. <a href="/demo/info-advertorial-v4" target="_blank" rel="noopener">Example ↗</a></span></label>
     <label class="ps-opt ps-radio"><input type="radio" name="kind" value="advertorial"><b>Story advertorial</b><span>A reader's story, magazine style.</span></label>
-    <label class="ps-opt ps-radio"><input type="radio" name="kind" value="upload"><b>Upload my own design</b><span>A .zip you made, e.g. with Claude Code. No AI build.</span></label></div>
-    <div class="nt-f" id="nfZip" hidden style="margin-top:14px">Your design (.zip) * <span class="nt-hint">a folder with index.html, zipped · up to 4 MB · buy buttons: href="{{BUY_URL}}"</span><input type="file" name="zip" accept=".zip,application/zip"></div>
+    <label class="ps-opt ps-radio"><input type="radio" name="kind" value="upload"><b>Upload my own design</b><span>An .html file or .zip you made, e.g. with Claude Code. No AI build.</span></label></div>
+    <div class="nt-f" id="nfZip" hidden style="margin-top:14px">Your design * <span class="nt-hint">one .html file, or a .zip of a folder with index.html · up to 4 MB · buy buttons: href="{{BUY_URL}}"</span><input type="file" name="zip" accept=".zip,.html,.htm,application/zip,text/html"></div>
     <label class="nt-f" style="margin-top:14px">Notes for Claude <span class="nt-hint">optional: angle, claims to avoid</span><textarea name="notes" rows="2"></textarea></label>
     <div class="ps-foot"><button type="button" class="nt-link" data-nfgo="2">← Back</button><span style="flex:1"></span><button type="submit" class="nt-primary">Build my page →</button></div></div>
   </form></div></div>`;}
@@ -3316,10 +3316,10 @@ async function act(a){const p=list.find(x=>x.id===openId);if(!p)return;
 async function submit(ev){ev.preventDefault();const f=ev.target,v=n=>(f.elements[n].value||'').trim();
   if(ups.some(u=>!u.url&&!u.err)){toast('Wait until the images finish uploading');return;}
   const btn=f.querySelector('button[type=submit]'),kind0=(f.querySelector('input[name=kind]:checked')||{}).value;
-  if(kind0==='upload'){const zf=f.elements.zip.files[0];if(!zf){toast('Pick the .zip with your design');return;}if(zf.size>4000000){toast('The .zip is over 4 MB. Shrink the images or host videos on YouTube/Vimeo.');return;}
+  if(kind0==='upload'){const zf=f.elements.zip.files[0];if(!zf){toast('Pick your .html or .zip file');return;}if(zf.size>4000000){toast('The file is over 4 MB. Shrink the images or host videos on YouTube/Vimeo.');return;}
     btn.disabled=true;btn.textContent='Uploading…';
     try{const qs=new URLSearchParams({url:v('url'),name:v('name'),network:v('network'),buy:v('buy'),audience:JSON.stringify({preset:f.dataset.preset||'',gender:v('aud_gender'),age:v('aud_age'),country:v('aud_country'),notes:v('aud_notes')})});
-      const r=await fetch('/api/pages/upload?'+qs,{method:'POST',headers:{'Content-Type':'application/zip'},credentials:'same-origin',body:zf});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'Upload failed');
+      const r=await fetch('/api/pages/upload?'+qs,{method:'POST',headers:{'Content-Type':'application/octet-stream'},credentials:'same-origin',body:zf});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'Upload failed');
       list.unshift(j.page);ups=[];openId=j.page.id;stepOf[j.page.id]='files';mode='detail';render();}
     catch(err){toast(err.message);btn.disabled=false;btn.textContent='Upload my page →';}return;}
   btn.disabled=true;btn.textContent='Starting Claude…';
@@ -3342,8 +3342,8 @@ window.pgInit=()=>{canWork=['owner','admin','buyer'].includes(me().role)||!windo
   g('pagesView').addEventListener('change',async ev=>{
     if(ev.target.matches('#pgForm input[name=kind]')){const up=ev.target.value==='upload',f=g('pgForm');g('nfZip').hidden=!up;const b=f.querySelector('button[type=submit]');if(b)b.textContent=up?'Upload my page →':'Build my page →';const nl=f.elements.notes&&f.elements.notes.closest('label');if(nl)nl.hidden=up;const ld=f.querySelector('[data-nf="3"] .ps-lead');if(ld){ld.dataset.t=ld.dataset.t||ld.textContent;ld.textContent=up?'Your page goes up as it is: no AI build. Then add the buy link, ad account and your domain.':ld.dataset.t;}return;}
     if(ev.target.matches('[data-upzip]')){const p=list.find(x=>x.id===openId),zf=ev.target.files[0];ev.target.value='';if(!p||!zf)return;
-      if(zf.size>4000000){toast('The .zip is over 4 MB. Shrink the images or host videos on YouTube/Vimeo.');return;}toast('Uploading…');
-      try{const r=await fetch('/api/pages/'+p.id+'/files',{method:'POST',headers:{'Content-Type':'application/zip'},credentials:'same-origin',body:zf});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'Upload failed');
+      if(zf.size>4000000){toast('The file is over 4 MB. Shrink the images or host videos on YouTube/Vimeo.');return;}toast('Uploading…');
+      try{const r=await fetch('/api/pages/'+p.id+'/files',{method:'POST',headers:{'Content-Type':'application/octet-stream'},credentials:'same-origin',body:zf});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'Upload failed');
         Object.assign(p,j.page);pvKey='';toast('New design is up');g('pgDetail').dataset.sig='';render();}catch(err){toast(err.message);}return;}
     if(ev.target.matches('[data-pgassign]')){const p=list.find(x=>x.id===openId);if(!p)return;
       try{const j=await api('/api/pages/'+p.id+'/assign',{email:ev.target.value});Object.assign(p,j.page);toast('Assigned to '+ownerName(p));g('pgDetail').dataset.sig='';const sh=g('psShell');if(sh)sh.dataset.id='';render();}catch(err){toast(err.message);}return;}
